@@ -12,3 +12,20 @@ report_section_order:
 export_plots: true
 
 disable_version_detection: true
+
+run_modules:
+  - busco
+
+module_order:
+  - busco:
+      pconfig:
+        cpswitch: true # show the 'Counts / Percentages' switch
+        cpswitch_c_active: false # show pct per default
+
+sample_names_replace_regex: True
+sample_names_replace:
+  "(.*)\\.busco": "\\1"
+
+sp:
+  busco:
+    fn: "*busco.txt"

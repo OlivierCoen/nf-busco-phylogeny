@@ -1,9 +1,9 @@
 #!/usr/bin/env nextflow
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    nf/busco-phylogeny
+    nf-busco-phylogeny
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    Github : https://github.com/nf/busco-phylogeny
+    Github : https://github.com/OlivierCoen/nf-busco-phylogeny
 ----------------------------------------------------------------------------------------
 */
 
@@ -13,9 +13,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { BUSCO-PHYLOGENY  } from './workflows/busco-phylogeny'
-include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_busco-phylogeny_pipeline'
-include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_busco-phylogeny_pipeline'
+include { BUSCO_PHYLOGENY         } from './workflows/busco_phylogeny'
+include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_busco_phylogeny_pipeline'
+include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_busco_phylogeny_pipeline'
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE
@@ -25,7 +25,7 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_busc
 //
 // WORKFLOW: Run main analysis pipeline depending on type of input
 //
-workflow NF_BUSCO-PHYLOGENY {
+workflow NF_BUSCO_PHYLOGENY {
 
     take:
     samplesheet // channel: samplesheet read in from --input
@@ -35,11 +35,11 @@ workflow NF_BUSCO-PHYLOGENY {
     //
     // WORKFLOW: Run pipeline
     //
-    BUSCO-PHYLOGENY (
+    BUSCO_PHYLOGENY (
         samplesheet
     )
     emit:
-    multiqc_report = BUSCO-PHYLOGENY.out.multiqc_report // channel: /path/to/multiqc_report.html
+    multiqc_report = BUSCO_PHYLOGENY.out.multiqc_report // channel: /path/to/multiqc_report.html
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -68,7 +68,7 @@ workflow {
     //
     // WORKFLOW: Run main workflow
     //
-    NF_BUSCO-PHYLOGENY (
+    NF_BUSCO_PHYLOGENY (
         PIPELINE_INITIALISATION.out.samplesheet
     )
     //
@@ -80,7 +80,7 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NF_BUSCO-PHYLOGENY.out.multiqc_report
+        NF_BUSCO_PHYLOGENY.out.multiqc_report
     )
 }
 

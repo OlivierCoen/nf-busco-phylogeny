@@ -1,0 +1,7 @@
+tests/test_data/MicrosporidiaDB-68_NapisBRL01_AnnotatedProteins.fasta.gz
+tests/test_data/MicrosporidiaDB-68_NbombycisCQ1_AnnotatedProteins.fasta.gz
+  tests/test_data/MicrosporidiaDB-68_NceranaeBRL01_AnnotatedProteins.fasta.gz
+tests/test_data/MicrosporidiaDB-68_NceranaeBRL_AnnotatedProteins.fasta.gz
+
+tests/test_data/MicrosporidiaDB-68_NceranaePA08_1199_AnnotatedProteins.fasta.gz
+tests/test_data/MicrosporidiaDB-68_NgranulosisOu3-Ou53_AnnotatedProteins.fasta
