@@ -16,9 +16,9 @@ process BUSCO_BUSCO {
     path config_file
 
     output:
-    tuple val(meta), path("single_copy_proteins.faa"),                                          emit: single_copy_proteins, optional: true
-    path("short_summary.*.txt"),                                                                topic: mqc_busco_short_summaries_txt, optional: true
-    tuple val("${task.process}"), val('busco'), eval('busco --version | sed "s/^BUSCO //"'),    topic: versions
+    tuple val(meta), path("single_copy_proteins.faa"),                                       emit: single_copy_proteins, optional: true
+    path("short_summary/${prefix}.busco.txt"),                                               topic: mqc_busco_short_summaries_txt, optional: true
+    tuple val("${task.process}"), val('busco'), eval('busco --version | sed "s/^BUSCO //"'), topic: versions
 
 
     script:
@@ -26,7 +26,7 @@ process BUSCO_BUSCO {
         error("Mode must be one of 'genome', 'proteins', or 'transcriptome'.")
     }
     def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${lineage}"
+    prefix = task.ext.prefix ?: "${meta.id}"
 
     def is_compressed = fasta.getExtension() == "gz" ? true : false
     def fasta_name = is_compressed ? fasta.getBaseName() : fasta
@@ -79,8 +79,8 @@ process BUSCO_BUSCO {
     ${clean_cmd}
 
     # Move files to avoid staging/publishing issues
-    mv ${prefix}-busco/short_summary.*.{json,txt} . || echo "Short summaries were not available: No genes were found."
-    mv ${prefix}-busco/logs/busco.log ${prefix}-busco.log
+    mkdir short_summary
+    mv ${prefix}-busco/short_summary.*.txt short_summary/${prefix}.busco.txt || echo "Short summary was not available: No genes were found."
 
     # putting all single copy proteins in one file
     single_copy_sequence_folder="${prefix}-busco/run_${lineage}/busco_sequences/single_copy_busco_sequences"

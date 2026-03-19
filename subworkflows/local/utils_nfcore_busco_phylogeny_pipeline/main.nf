@@ -82,7 +82,11 @@ workflow PIPELINE_INITIALISATION {
                         .map { f -> f.strip() }
                         .filter{ f -> f != "" }
                         .map{ f -> file(f, checkIfExists: true) }
-                        .map{ f -> [ [ id: f.baseName], f ] }
+                        .map{
+                            f ->
+                                def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
+                                [ [ id: filestem], f ]
+                        }
 
     emit:
     samplesheet = ch_samplesheet
