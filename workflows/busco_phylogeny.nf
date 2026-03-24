@@ -4,8 +4,9 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-include { GET_BUSCO_PROTEINS                     } from '../subworkflows/local/get_busco_proteins'
-include { REPORTING                              } from '../subworkflows/local/reporting'
+include { BUSCO                                 } from '../subworkflows/local/busco'
+include { EXTRACT_SINGLE_COPY_SEQUENCES         } from '../subworkflows/local/extract_single_copy_sequences'
+include { REPORTING                             } from '../subworkflows/local/reporting'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -20,11 +21,16 @@ workflow BUSCO_PHYLOGENY {
 
     main:
 
-    GET_BUSCO_PROTEINS(
+    BUSCO(
         ch_proteome,
         params.busco_lineage
     )
-    GET_BUSCO_PROTEINS.out.single_copy_proteins.view()
+
+    EXTRACT_SINGLE_COPY_SEQUENCES(
+        ch_proteome,
+        BUSCO.out.full_table,
+        params.min_presence_threshold
+    )
 
     REPORTING(
         params.multiqc_config,

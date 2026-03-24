@@ -1,5 +1,5 @@
 include { BUSCO_DOWNLOAD as DOWNLOAD_BUSCO_PROTEINS     } from '../../../modules/local/busco/download'
-include { BUSCO_BUSCO as BUSCO                          } from '../../../modules/local/busco/busco'
+include { BUSCO_BUSCO as RUN_BUSCO                      } from '../../../modules/local/busco/busco'
 
 /*
 ========================================================================================
@@ -7,7 +7,7 @@ include { BUSCO_BUSCO as BUSCO                          } from '../../../modules
 ========================================================================================
 */
 
-workflow GET_BUSCO_PROTEINS {
+workflow BUSCO {
 
     take:
     ch_proteome
@@ -18,7 +18,7 @@ workflow GET_BUSCO_PROTEINS {
     DOWNLOAD_BUSCO_PROTEINS( busco_lineage )
     ch_download_proteins = DOWNLOAD_BUSCO_PROTEINS.out.downloads
 
-    BUSCO(
+    RUN_BUSCO(
         ch_proteome,
         'proteins',
         busco_lineage,
@@ -27,7 +27,7 @@ workflow GET_BUSCO_PROTEINS {
     )
 
     emit:
-    single_copy_proteins = BUSCO.out.single_copy_proteins
+    full_table           = RUN_BUSCO.out.full_table
 
 
 }

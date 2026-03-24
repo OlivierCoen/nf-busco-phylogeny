@@ -17,6 +17,7 @@ process BUSCO_BUSCO {
 
     output:
     tuple val(meta), path("single_copy_proteins.faa"),                                       emit: single_copy_proteins, optional: true
+    tuple val(meta), path("${prefix}_full_table.tsv"),                                       emit: full_table, optional: true
     path("short_summary/${prefix}.busco.txt"),                                               topic: mqc_busco_short_summaries_txt, optional: true
     tuple val("${task.process}"), val('busco'), eval('busco --version | sed "s/^BUSCO //"'), topic: versions
 
@@ -88,6 +89,11 @@ process BUSCO_BUSCO {
         cat \${single_copy_sequence_folder}/*.faa > single_copy_proteins.faa
     else
         echo "No single copy proteins found"
+    fi
+
+    # renaming full_table
+    if [ -f ${prefix}-busco/run_${lineage}/full_table.tsv ]; then
+        mv ${prefix}-busco/run_${lineage}/full_table.tsv ${prefix}_full_table.tsv
     fi
     """
 }
