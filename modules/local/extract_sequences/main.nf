@@ -12,7 +12,7 @@ process EXTRACT_SEQUENCES{
     path valid_busco_full_table
 
     output:
-    tuple val(meta), path("${prefix}.fa"),  emit: sequences
+    tuple val(meta), path("${prefix}.fa"),                                                                         emit: fasta
     tuple val("${task.process}"), val('pandas'),    eval('python3 -c "import pandas; print(pandas.__version__)"'), topic: versions
     tuple val("${task.process}"), val('biopython'), eval('python3 -c "import Bio; print(Bio.__version__)"'),       topic: versions
 
@@ -25,7 +25,7 @@ process EXTRACT_SEQUENCES{
     if [ "${is_compressed}" == "true" ]; then
         gzip -cdk ${fasta} > ${fasta_name}
     fi
-    extract_entries.py \\
+    extract_sequences.py \\
         --fasta ${fasta_name} \\
         --valid-busco-full-table ${valid_busco_full_table} \\
         --out ${prefix}.fa

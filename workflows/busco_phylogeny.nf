@@ -6,6 +6,7 @@
 
 include { BUSCO                                 } from '../subworkflows/local/busco'
 include { EXTRACT_SINGLE_COPY_SEQUENCES         } from '../subworkflows/local/extract_single_copy_sequences'
+include { SEQUENCE_PHYLOGENY                    } from '../subworkflows/local/sequence_phylogeny'
 include { REPORTING                             } from '../subworkflows/local/reporting'
 
 /*
@@ -30,6 +31,10 @@ workflow BUSCO_PHYLOGENY {
         ch_proteome,
         BUSCO.out.full_table,
         params.min_presence_threshold
+    )
+
+    SEQUENCE_PHYLOGENY(
+        EXTRACT_SINGLE_COPY_SEQUENCES.out.fasta
     )
 
     REPORTING(

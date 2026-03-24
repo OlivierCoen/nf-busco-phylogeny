@@ -56,14 +56,14 @@ def parse_busco_full_table(file: Path) -> pd.DataFrame:
     # keeping only columns of interest
     df = df[["busco_id", "sequence"]]
     # adding column storing original file name
-    df["file"] = file.name
+    df["filestem"] = file.name.replace(".full_table.tsv", "")
     return df
 
 
 def get_valid_busco_ids(df: pd.DataFrame, presence_threshold: float) -> list[str]:
-    nb_tables = len(df["file"].unique())
+    nb_tables = len(df["filestem"].unique())
     # calculating total number of occurrences per busco_id across all tables
-    busco_id_counts = df.groupby("busco_id")["file"].agg("count")
+    busco_id_counts = df.groupby("busco_id")["filestem"].agg("count")
     # getting BUSCO ids that are present in at least `presence_threshold`*100% of the tables
     return busco_id_counts[
         busco_id_counts.div(nb_tables) >= presence_threshold
@@ -90,7 +90,7 @@ def main():
     valid_busco_ids = get_valid_busco_ids(df, args.presence_threshold)
 
     # filtering tables to keep only valid BUSCO ids
-    df = df[df["busco_id"].isin(valid_busco_ids)]
+    df = df[df["busco_id"].isin(valid_busco_ids)][["sequence", "filestem"]]
     df.to_csv(OUTFILE, sep="\t", index=False)
 
     logger.info("Done")

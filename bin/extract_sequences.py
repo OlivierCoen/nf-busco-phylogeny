@@ -10,16 +10,6 @@ from Bio import SeqIO
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-BUSCO_FULL_TABLE_COLUMNS = [
-    "busco_id",
-    "status",
-    "sequence",
-    "score",
-    "length",
-    "orthodb_url",
-    "description",
-]
-
 
 #####################################################
 #####################################################
@@ -54,11 +44,10 @@ def parse_args():
     return parser.parse_args()
 
 
-def get_entries_to_extract(file: Path, filename: str) -> list[str]:
+def get_entries_to_extract(file: Path, filestem: str) -> list[str]:
     df = pd.read_csv(file, sep="\t", header=0)
     # restricting to this file
-    df = df[df["file"] == filename][["busco_id", "sequence"]]
-    return df["busco_id"].unique().tolist()
+    return df[df["filestem"] == filestem]["sequence"].unique().tolist()
 
 
 #####################################################
@@ -73,9 +62,9 @@ def main():
 
     logger.info("Parsing full table")
     entries_to_extract = get_entries_to_extract(
-        args.valid_busco_full_table, args.fasta.name
+        args.valid_busco_full_table, args.fasta.stem
     )
-
+    print(entries_to_extract)
     records = []
     for record in SeqIO.parse(args.fasta, "fasta"):
         if record.id in entries_to_extract:

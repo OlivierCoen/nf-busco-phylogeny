@@ -16,8 +16,8 @@ process BUSCO_BUSCO {
     path config_file
 
     output:
-    tuple val(meta), path("single_copy_proteins.faa"),                                       emit: single_copy_proteins, optional: true
-    tuple val(meta), path("${prefix}_full_table.tsv"),                                       emit: full_table, optional: true
+    tuple val(meta), path("single_copy_proteins.faa"),                                       emit: single_copy_proteins
+    tuple val(meta), path("${prefix}.full_table.tsv"),                                       emit: full_table
     path("short_summary/${prefix}.busco.txt"),                                               topic: mqc_busco_short_summaries_txt, optional: true
     tuple val("${task.process}"), val('busco'), eval('busco --version | sed "s/^BUSCO //"'), topic: versions
 
@@ -93,7 +93,7 @@ process BUSCO_BUSCO {
 
     # renaming full_table
     if [ -f ${prefix}-busco/run_${lineage}/full_table.tsv ]; then
-        mv ${prefix}-busco/run_${lineage}/full_table.tsv ${prefix}_full_table.tsv
+        mv ${prefix}-busco/run_${lineage}/full_table.tsv ${prefix}.full_table.tsv
     fi
     """
 }

@@ -29,6 +29,9 @@ workflow EXTRACT_SINGLE_COPY_SEQUENCES {
         GET_SINGLE_COPY_BUSCO_PROTEINS.out.table
     )
 
+    emit:
+    fasta = EXTRACT_SEQUENCES.out.fasta
+
 
 
 
