@@ -12,22 +12,25 @@ process EXTRACT_SEQUENCES{
     path valid_busco_full_table
 
     output:
-    tuple val(meta), path("${prefix}.fa"),                                                                         emit: fasta
+    tuple val(meta), path("out/${prefix}.fa"),                                                                         emit: fasta
     tuple val("${task.process}"), val('pandas'),    eval('python3 -c "import pandas; print(pandas.__version__)"'), topic: versions
     tuple val("${task.process}"), val('biopython'), eval('python3 -c "import Bio; print(Bio.__version__)"'),       topic: versions
 
     script:
     def args   = task.ext.args   ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}.extracted"
+    prefix = task.ext.prefix ?: "${meta.id}"
     def is_compressed = fasta.getExtension() == "gz" ? true : false
     def fasta_name = is_compressed ? fasta.getBaseName() : fasta
     """
     if [ "${is_compressed}" == "true" ]; then
         gzip -cdk ${fasta} > ${fasta_name}
     fi
+
+    mkdir -p out
+
     extract_sequences.py \\
         --fasta ${fasta_name} \\
         --valid-busco-full-table ${valid_busco_full_table} \\
-        --out ${prefix}.fa
+        --out out/${prefix}.fa
     """
 }
