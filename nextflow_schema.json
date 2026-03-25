@@ -10,13 +10,21 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir", "busco_lineage"],
+            "required": ["busco_lineage", "outdir"],
             "properties": {
                 "input": {
                     "type": "string",
                     "format": "file-path",
                     "exists": true,
-                    "description": "Path to file containing paths to proteomes.",
+                    "description": "Path to file containing paths to genomes / proteomes. Cannot be used with --folder.",
+                    "help_text": "One proteome per lines",
+                    "fa_icon": "fas fa-file-csv"
+                },
+                "folder": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Path to folder containing genomes / proteomes. Cannot be used with --input.",
                     "help_text": "One proteome per lines",
                     "fa_icon": "fas fa-file-csv"
                 },

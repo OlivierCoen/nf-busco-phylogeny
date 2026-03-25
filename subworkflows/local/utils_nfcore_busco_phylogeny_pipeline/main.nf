@@ -32,6 +32,7 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
+    folder            //  string: Path to input folder
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -76,12 +77,23 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    ch_samplesheet = channel
-                        .fromPath(input, checkIfExists: true)
-                        .splitText()
-                        .map { f -> f.strip() }
-                        .filter{ f -> f != "" }
-                        .map{ f -> file(f, checkIfExists: true) }
+    if ( input && folder ) {
+        error("Please provide either --input or --folder, not both.")
+    } else if ( !input && !folder ) {
+        error("Please provide either --input or --folder.")
+    }
+
+    if ( input ) {
+        ch_samplesheet = channel.fromPath(input, checkIfExists: true)
+                            .splitText()
+                            .map { f -> f.strip() }
+                            .filter{ f -> f != "" }
+                            .map{ f -> file(f, checkIfExists: true) }
+    } else {
+        ch_samplesheet = channel.fromPath("${folder}/*.{fasta,fa,faa,fas,fna}{,.gz}")
+    }
+
+    ch_samplesheet = ch_samplesheet
                         .map{
                             f ->
                                 def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
@@ -158,6 +170,8 @@ def validateInputSamplesheet(input) {
 
     return [ metas[0], fastqs ]
 }
+
+
 //
 // Generate methods description for MultiQC
 //
