@@ -35,8 +35,13 @@ workflow NF_BUSCO_PHYLOGENY {
     //
     // WORKFLOW: Run pipeline
     //
+    
     BUSCO_PHYLOGENY (
-        samplesheet
+        samplesheet,
+        params.multiqc_config,
+        params.multiqc_logo,
+        params.multiqc_methods_description,
+        params.outdir,
     )
     emit:
     multiqc_report = BUSCO_PHYLOGENY.out.multiqc_report // channel: /path/to/multiqc_report.html
