@@ -1,3 +1,5 @@
+nextflow.enable.types = true
+
 //
 // Subworkflow with functionality specific to the nf/busco-phylogeny pipeline
 //
@@ -82,31 +84,15 @@ workflow PIPELINE_INITIALISATION {
     )
 
     //
+    // Check parameters
+    //
+    valideParameters(input, folder)
+
+    //
     // Create channel from input file provided through params.input
     //
-
-    if ( input && folder ) {
-        error("Please provide either --input or --folder, not both.")
-    } else if ( !input && !folder ) {
-        error("Please provide either --input or --folder.")
-    }
-
-    if ( input ) {
-        ch_samplesheet = channel.fromPath(input, checkIfExists: true)
-                            .splitText()
-                            .map { f -> f.strip() }
-                            .filter{ f -> f != "" }
-                            .map{ f -> file(f, checkIfExists: true) }
-    } else {
-        ch_samplesheet = channel.fromPath("${folder}/*.{fasta,fa,faa,fas,fna}{,.gz}")
-    }
-
-    ch_samplesheet = ch_samplesheet
-                        .map{
-                            f ->
-                                def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
-                                [ [ id: filestem], f ]
-                        }
+    ch_samplesheet = parseSamplesheet(input, folder)
+    
 
     emit:
     samplesheet = ch_samplesheet
@@ -165,19 +151,32 @@ workflow PIPELINE_COMPLETION {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-//
-// Validate channels from input samplesheet
-//
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
-
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
+def valideParameters(input, folder) {
+    if ( input && folder ) {
+        error("Please provide either --input or --folder, not both.")
+    } else if ( !input && !folder ) {
+        error("Please provide one of --input / --folder.")
     }
+}
 
-    return [ metas[0], fastqs ]
+
+def parseSamplesheet(input, folder) {
+    if ( input ) {
+        ch_samplesheet = channel.fromPath(input, checkIfExists: true)
+                            .splitText()
+                            .map { f -> f.strip() }
+                            .filter{ f -> f != "" }
+                            .map{ f -> file(f, checkIfExists: true) }
+    } else {
+        ch_samplesheet = channel.fromPath("${folder}/*.{fasta,fa,faa,fas,fna}{,.gz}")
+    }
+    
+    return ch_samplesheet
+            .map{
+                f ->
+                    def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
+                    record(id: filestem, fasta: f)
+            }
 }
 
 

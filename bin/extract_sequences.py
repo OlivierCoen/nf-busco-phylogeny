@@ -64,7 +64,7 @@ def main():
     entries_to_extract = get_entries_to_extract(
         args.valid_busco_full_table, args.fasta.stem
     )
-    print(entries_to_extract)
+
     records = []
     for record in SeqIO.parse(args.fasta, "fasta"):
         if record.id in entries_to_extract:

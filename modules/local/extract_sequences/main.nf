@@ -1,5 +1,7 @@
+nextflow.enable.types = true
+
 process EXTRACT_SEQUENCES{
-    tag "${meta.id}"
+    tag "$id"
     label 'process_single'
 
     conda "${moduleDir}/environment.yml"
@@ -8,17 +10,22 @@ process EXTRACT_SEQUENCES{
         'community.wave.seqera.io/library/biopython_pandas:9f044b03016e1761' }"
 
     input:
-    tuple val(meta), path(fasta)
-    path valid_busco_full_table
+        record(id: String, fasta: Path)
+        valid_busco_full_table: Path
 
     output:
-    tuple val(meta), path("out/${prefix}.fa"),                                                                         emit: fasta
-    tuple val("${task.process}"), val('pandas'),    eval('python3 -c "import pandas; print(pandas.__version__)"'), topic: versions
-    tuple val("${task.process}"), val('biopython'), eval('python3 -c "import Bio; print(Bio.__version__)"'),       topic: versions
+        record(
+            id: id,
+            fasta: file("out/*.fa")
+        )
+
+    topic:
+        tuple("${task.process}", 'pandas',    eval('python3 -c "import pandas; print(pandas.__version__)"')) >> 'versions'
+        tuple("${task.process}", 'biopython', eval('python3 -c "import Bio; print(Bio.__version__)"'))       >> 'versions'
 
     script:
     def args   = task.ext.args   ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
+    def prefix = task.ext.prefix ?: "$id"
     def is_compressed = fasta.getExtension() == "gz" ? true : false
     def fasta_name = is_compressed ? fasta.getBaseName() : fasta
     """

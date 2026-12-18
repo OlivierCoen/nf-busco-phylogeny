@@ -1,49 +1,54 @@
+nextflow.enable.types = true
+
 process BUSCO_BUSCO {
 
-    tag "${meta.id}"
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
-    container "${workflow.containerEngine in ['apptainer', 'singularity'] && !task.ext.singularity_pull_docker_container
-        ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/c6/c607f319867d96a38c8502f751458aa78bbd18fe4c7c4fa6b9d8350e6ba11ebe/data'
-        : 'community.wave.seqera.io/library/busco_sepp:f2dbc18a2f7a5b64'}"
+    container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
+            ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/54/541932735559672d1f3e588126b044b579d484f98cc70b4903234801b45af193/data'
+            : 'community.wave.seqera.io/library/busco_gzip:6a1dc614c447962e'}"
+    // Note: one test had to be disabled when switching to Busco 6.0.0, cf https://github.com/nf-core/modules/pull/8781/files
+    // Try to restore it when upgrading Busco to a later version
 
     input:
-    tuple val(meta), path(fasta)
-    val mode
-    val lineage
-    path busco_lineages_path
-    path config_file
+        record(
+            id: String,
+            fasta: Path,
+            lineage: String,
+            download_path: Path,
+        )
+        mode: String
+
+    stage:
+        stageAs fasta, 'tmp_input/*'
 
     output:
-    tuple val(meta), path("single_copy_proteins.faa"),                                       emit: single_copy_proteins
-    tuple val(meta), path("${prefix}.full_table.tsv"),                                       emit: full_table
-    path("short_summary/${prefix}.busco.txt"),                                               topic: mqc_busco_short_summaries_txt, optional: true
-    tuple val("${task.process}"), val('busco'), eval('busco --version | sed "s/^BUSCO //"'), topic: versions
+        record(
+            id: id,
+            full_table: file("${prefix}.full_table.tsv")
+        )
 
+    topic:
+        tuple(id, files("short_summary/*.busco.txt"))                                  >> 'busco_multiqc'
+        tuple('busco', id, file("*-busco.batch_summary.txt"))                          >> 'additional_results'
+        tuple('busco', id, file('*-busco.log'))                                        >> 'logs'
+        tuple("${task.process}", 'busco', eval('busco --version | sed "s/^BUSCO //"')) >> 'versions'
 
     script:
-    if (mode !in ['genome', 'proteins', 'transcriptome']) {
-        error("Mode must be one of 'genome', 'proteins', or 'transcriptome'.")
-    }
     def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
-
-    def is_compressed = fasta.getExtension() == "gz" ? true : false
-    def fasta_name = is_compressed ? fasta.getBaseName() : fasta
-
-    def busco_config = config_file ? "--config ${config_file}" : ''
-    def busco_lineage = lineage in ['auto', 'auto_prok', 'auto_euk']
-        ? lineage.replaceFirst('auto', '--auto-lineage').replaceAll('_', '-')
-        : "--lineage_dataset ${lineage}"
-    def busco_lineage_dir = busco_lineages_path ? "--download_path ${busco_lineages_path}" : ''
+    def prefix = task.ext.prefix ?: "$id"
     def intermediate_files = [
         './*-busco/*/auto_lineage',
         './*-busco/*/**/{miniprot,hmmer,.bbtools}_output',
         './*-busco/*/prodigal_output/predicted_genes/tmp/',
     ]
-    def clean_cmd = "rm -fr ${intermediate_files.join(' ')}"
+    def bbtools_memory_preferred = task.memory * 0.25
+    def bbtools_memory_minimum = 120.MB
+    def bbtools_memory = bbtools_memory_preferred > bbtools_memory_minimum ? "${bbtools_memory_preferred.toGiga()}g" : "${bbtools_memory_minimum.toMega()}m"
     """
+    export BUSCO_BBTOOLS_MEMORY=${bbtools_memory}
+
     # Fix Augustus for Apptainer
     ENV_AUGUSTUS=/opt/conda/etc/conda/activate.d/augustus.sh
     set +u
@@ -61,25 +66,35 @@ process BUSCO_BUSCO {
         echo "New AUGUSTUS_CONFIG_PATH=\${AUGUSTUS_CONFIG_PATH}"
     fi
 
-    if [ "${is_compressed}" == "true" ]; then
-        gzip -cdk ${fasta} > ${fasta_name}
-    fi
+    # Ensure the input is uncompressed
+    INPUT_SEQS=input_seqs
+    mkdir "\$INPUT_SEQS"
+    cd "\$INPUT_SEQS"
+    for FASTA in ../tmp_input/*; do
+        if [ "\${FASTA##*.}" == 'gz' ]; then
+            gzip -cdf "\$FASTA" > \$( basename "\$FASTA" .gz )
+        else
+            cp -P "\$FASTA" .
+        fi
+    done
+    cd ..
 
     busco \\
         --cpu ${task.cpus} \\
-        --in ${fasta_name} \\
+        --in "\$INPUT_SEQS" \\
         --out ${prefix}-busco \\
         --mode ${mode} \\
-        ${busco_lineage} \\
-        ${busco_lineage_dir} \\
-        ${busco_config} \\
+        $busco_lineage_arg \\
+        --download_path $download_path \\
         ${args}
 
-    # find and remove broken symlinks from the cleanup
-    find . -xtype l -delete
-    ${clean_cmd}
+    # clean up
+    rm -rf "\$INPUT_SEQS"
+    rm -fr ${intermediate_files.join(' ')}
 
     # Move files to avoid staging/publishing issues
+    mv ${prefix}-busco/batch_summary.txt ${prefix}-busco.batch_summary.txt
+    
     mkdir short_summary
     mv ${prefix}-busco/short_summary.*.txt short_summary/${prefix}.busco.txt || echo "Short summary was not available: No genes were found."
 
@@ -94,6 +109,14 @@ process BUSCO_BUSCO {
     # renaming full_table
     if [ -f ${prefix}-busco/run_${lineage}/full_table.tsv ]; then
         mv ${prefix}-busco/run_${lineage}/full_table.tsv ${prefix}.full_table.tsv
+    fi
+
+    mv ${prefix}-busco/logs/busco.log ${prefix}-busco.log
+
+    if grep 'Run failed; check logs' ${prefix}-busco.batch_summary.txt > /dev/null
+    then
+        echo "Busco run failed"
+        exit 1
     fi
     """
 }

@@ -1,33 +1,38 @@
-include { BUSCO_DOWNLOAD as DOWNLOAD_BUSCO_PROTEINS     } from '../../../modules/local/busco/download'
-include { BUSCO_BUSCO as RUN_BUSCO                      } from '../../../modules/local/busco/busco'
+nextflow.enable.types = true
+
+include { BUSCO_DOWNLOAD             } from '../../../modules/local/busco/download'
+include { BUSCO_BUSCO as RUN_BUSCO   } from '../../../modules/local/busco/busco'
 
 /*
 ========================================================================================
-    SUBWORKFLOW TO DOWNLOAD EXPRESSIONATLAS ACCESSIONS AND DATASETS
+    SUBWORKFLOW TO DOWNLOAD BUSCO DATASET AND RUN BUSCO ON FASTA FILES
 ========================================================================================
 */
+
+record Samplesheet {
+    id: String
+    fasta: Path
+}
 
 workflow BUSCO {
 
     take:
-    ch_proteome
-    busco_lineage
+    ch_main: Channel<Samplesheet>
+    busco_lineage: String
 
     main:
 
-    DOWNLOAD_BUSCO_PROTEINS( busco_lineage )
-    ch_download_proteins = DOWNLOAD_BUSCO_PROTEINS.out.downloads
+    ch_downloaded_dataset = BUSCO_DOWNLOAD( busco_lineage )
 
-    RUN_BUSCO(
-        ch_proteome,
-        'proteins',
-        busco_lineage,
-        ch_download_proteins.collect(),
-        []
+    ch_busco_input = ch_main.combine(ch_downloaded_dataset).view()
+
+    def mode = "proteins"
+    ch_busco_out = RUN_BUSCO(
+        ch_busco_input,
+        mode
     )
 
     emit:
-    full_table           = RUN_BUSCO.out.full_table
-
+    ch_busco_out
 
 }

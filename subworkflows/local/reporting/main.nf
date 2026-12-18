@@ -1,3 +1,5 @@
+nextflow.enable.types = true
+
 include { MULTIQC                                } from '../../../modules/nf-core/multiqc'
 
 include { methodsDescriptionText                 } from '../utils_nfcore_busco_phylogeny_pipeline'
@@ -51,7 +53,7 @@ workflow REPORTING {
                             .mix(topic_versions_string)
                             .collectFile(
                                 storeDir: "${outdir}/pipeline_info",
-                                name: 'nf_core_'  +  'variant_calling_software_'  + 'mqc_'  + 'versions.yml',
+                                name: 'nf_'  +  'busco_phylogeny_software_'  + 'mqc_'  + 'versions.yml',
                                 sort: true,
                                 newLine: true
                             )

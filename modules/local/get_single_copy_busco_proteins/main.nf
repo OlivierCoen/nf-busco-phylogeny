@@ -1,3 +1,5 @@
+nextflow.enable.types = true
+
 process GET_SINGLE_COPY_BUSCO_PROTEINS {
 
     label 'process_high'
@@ -8,13 +10,17 @@ process GET_SINGLE_COPY_BUSCO_PROTEINS {
         'community.wave.seqera.io/library/pandas_python:bd455598328e4f8d' }"
 
     input:
-    path(full_tables)
-    val(min_presence_threshold)
+        full_tables: List<Path>
+        min_presence_threshold: Integer
 
     output:
-    path("filtered_tables.tsv"),                                                                                emit: table
-    tuple val("${task.process}"), val('python'), eval("python3 --version | sed 's/Python //'"),                 topic: versions
-    tuple val("${task.process}"), val('pandas'), eval('python3 -c "import pandas; print(pandas.__version__)"'), topic: versions
+        record(
+            table: file("filtered_tables.tsv")
+        )
+
+    topic:
+        tuple("${task.process}", 'python', eval("python3 --version | sed 's/Python //'"))                 >> 'versions'
+        tuple("${task.process}", 'pandas', eval('python3 -c "import pandas; print(pandas.__version__)"')) >> 'versions'
 
     script:
     """
