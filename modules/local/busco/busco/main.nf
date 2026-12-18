@@ -26,7 +26,7 @@ process BUSCO_BUSCO {
     output:
         record(
             id: id,
-            full_table: file("${prefix}.full_table.tsv")
+            full_table: file("*.full_table.tsv")
         )
 
     topic:
@@ -84,7 +84,7 @@ process BUSCO_BUSCO {
         --in "\$INPUT_SEQS" \\
         --out ${prefix}-busco \\
         --mode ${mode} \\
-        $busco_lineage_arg \\
+        --lineage $lineage \\ \\
         --download_path $download_path \\
         ${args}
 

@@ -23,13 +23,13 @@ workflow REPORTING {
 
     main:
 
-    ch_versions = Channel.empty()
-    ch_multiqc_files = Channel.empty()
+    ch_versions = channel.empty()
 
     // ------------------------------------------------------------------------------------
     // VERSIONS
     // ------------------------------------------------------------------------------------
 
+    //
     // Collate and save software versions
     //
     def topic_versions = channel.topic("versions")
@@ -49,46 +49,44 @@ workflow REPORTING {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
-                            .mix(topic_versions_string)
-                            .collectFile(
-                                storeDir: "${outdir}/pipeline_info",
-                                name: 'nf_'  +  'busco_phylogeny_software_'  + 'mqc_'  + 'versions.yml',
-                                sort: true,
-                                newLine: true
-                            )
+    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+        .mix(topic_versions_string)
+        .collectFile(
+            storeDir: "${outdir}/pipeline_info",
+            name: 'nf_core_'  +  'genomeannotation_software_'  + 'mqc_'  + 'versions.yml',
+            sort: true,
+            newLine: true
+        )
 
     // ------------------------------------------------------------------------------------
-    // CONFIG
+    // PREPARE MULTIQC INPUT
     // ------------------------------------------------------------------------------------
 
-    ch_multiqc_config        = channel.fromPath(
-        "$projectDir/assets/multiqc_config.yml", checkIfExists: true)
+    // params
+    def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
 
-    ch_multiqc_custom_config = multiqc_config ?
-        channel.fromPath(multiqc_config, checkIfExists: true) :
-        channel.empty()
+    // workflow summary
+    def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
+    ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml')
 
-    ch_multiqc_logo          = multiqc_logo ?
-        channel.fromPath(multiqc_logo, checkIfExists: true) :
-        channel.empty()
+    // logo
+    def ch_multiqc_logo = multiqc_logo ? channel.fromPath(multiqc_logo, checkIfExists: true) : channel.of([])
 
-    summary_params      = paramsSummaryMap(
-        workflow,
-        parameters_schema: "nextflow_schema.json"
-    )
-    ch_workflow_summary = channel.value(paramsSummaryMultiqc(summary_params))
+    // config
+    def ch_multiqc_config = channel.fromPath("$projectDir/assets/multiqc_config.yml", checkIfExists: true)
+    def ch_multiqc_custom_config = multiqc_config ? channel.fromPath(multiqc_config, checkIfExists: true) : channel.empty()
 
-    ch_multiqc_files = ch_multiqc_files
-        .mix( ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml') )
+    def ch_multiqc_config_list = ch_multiqc_config
+                                .mix( ch_multiqc_custom_config )
+                                .collect()
+                                .map { file_list -> file_list.toSorted() }
 
-    ch_multiqc_custom_methods_description = multiqc_methods_description ?
+    // description
+    def ch_multiqc_custom_methods_description = multiqc_methods_description ?
         file(multiqc_methods_description, checkIfExists: true) :
         file("$projectDir/assets/methods_description_template.yml", checkIfExists: true)
 
-    ch_methods_description     = channel.value(
-        methodsDescriptionText(ch_multiqc_custom_methods_description)
-    )
+    def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
 
     ch_multiqc_files = ch_multiqc_files
         .mix( ch_collated_versions )
@@ -99,18 +97,46 @@ workflow REPORTING {
             )
         )
 
-    ch_multiqc_files = ch_multiqc_files
+    // ------------------------------------------------------------------------------------
+    // DATA
+    // ------------------------------------------------------------------------------------
+
+    def ch_multiqc_files = ch_multiqc_files
                             .mix( channel.topic('mqc_busco_short_summaries_txt') )
 
-    MULTIQC (
-        ch_multiqc_files.collect(),
-        ch_multiqc_config.toList(),
-        ch_multiqc_custom_config.toList(),
-        ch_multiqc_logo.toList(),
-        [],
-        []
-    )
+    // making sure each multiqc file is emitted alone (not in a list) before grouping by
+    def ch_multiqc_file_list = ch_multiqc_files
+                                .groupBy()
+                                .combine( ch_collated_versions )
+                                .combine(
+                                    ch_methods_description.collectFile(
+                                        name: 'methods_description_mqc.yaml',
+                                        sort: true
+                                    )
+                                )
+                                .map { id, files, version_file, description_file ->
+                                    def meta = [id: id]
+                                    files << version_file
+                                    files << description_file
+                                    // flatten and sort for reproducibility
+                                    [ meta, files.flatten().toSorted() ]
+                                }
+
+    // ------------------------------------------------------------------------------------
+    // MULTIQC
+    // ------------------------------------------------------------------------------------
+
+    def ch_multiqc_input = ch_multiqc_file_list
+                            .combine( ch_multiqc_config_list )
+                            .combine( ch_multiqc_logo )
+                            .map { data, configs, logo ->
+                                def meta = data[0]
+                                def data_files = data[1]
+                                [meta, data_files, configs, logo, [], []]
+                            }
+
+    ch_multiqc_out = MULTIQC ( ch_multiqc_input )
 
     emit:
-    report = MULTIQC.out.report
+    report = ch_multiqc_out.report.map{ meta, report -> record(id: meta.id, multiqc_report: report) }
 }

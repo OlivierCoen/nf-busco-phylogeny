@@ -161,6 +161,7 @@ def valideParameters(input, folder) {
 
 
 def parseSamplesheet(input, folder) {
+    def ch_samplesheet = channel.empty()
     if ( input ) {
         ch_samplesheet = channel.fromPath(input, checkIfExists: true)
                             .splitText()

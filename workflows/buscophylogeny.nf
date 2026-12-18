@@ -46,9 +46,10 @@ workflow BUSCO_PHYLOGENY {
 
     ch_extracted_single_copy_fasta_sequences = EXTRACT_SINGLE_COPY_SEQUENCES(
         ch_main,
-        ch_full_table,
         params.min_presence_threshold
     )
+
+    ch_main = ch_main.join(ch_extracted_single_copy_fasta_sequences, by :'id')
 
     // -----------------------------------------------
     // BUILD PHYLOGENY
@@ -62,7 +63,7 @@ workflow BUSCO_PHYLOGENY {
     // MULTIQC
     // -----------------------------------------------
 
-    REPORTING(
+    ch_report = REPORTING(
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -70,10 +71,9 @@ workflow BUSCO_PHYLOGENY {
     )
 
     emit:
-    full_table = ch_full_table
-    extracted_single_copy_fasta_sequences = ch_extracted_single_copy_fasta_sequences
+    results = ch_main
     phylogeny = ch_phylogeny
-    multiqc_report = REPORTING.out.report.toList() // channel: /path/to/multiqc_report.html
+    multiqc_report = ch_report.toList() // channel: /path/to/multiqc_report.html
 
 }
 
