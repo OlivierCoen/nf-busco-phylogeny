@@ -36,10 +36,13 @@ workflow NF_BUSCO_PHYLOGENY {
     // WORKFLOW: Run pipeline
     //
     
-    BUSCO_PHYLOGENY ( samplesheet )
+    ch_pipeline_out = BUSCO_PHYLOGENY ( samplesheet )
     
     emit:
-    multiqc_report = BUSCO_PHYLOGENY.out.multiqc_report // channel: /path/to/multiqc_report.html
+    results        = ch_pipeline_out.results
+    filtered_table = ch_pipeline_out.filtered_table
+    phylogeny      = ch_pipeline_out.phylogeny
+    multiqc_report = ch_pipeline_out.multiqc_report // channel: /path/to/multiqc_report.html
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -53,7 +56,7 @@ workflow {
     //
     // SUBWORKFLOW: Run initialisation tasks
     //
-    PIPELINE_INITIALISATION (
+    ch_pipeline_init_out = PIPELINE_INITIALISATION (
         params.version,
         params.validate_params,
         params.monochrome_logs,
@@ -69,8 +72,8 @@ workflow {
     //
     // WORKFLOW: Run main workflow
     //
-    NF_BUSCO_PHYLOGENY (
-        PIPELINE_INITIALISATION.out.samplesheet
+    ch_pipeline_out = NF_BUSCO_PHYLOGENY (
+        ch_pipeline_init_out
     )
     //
     // SUBWORKFLOW: Run completion tasks
@@ -81,8 +84,14 @@ workflow {
         params.plaintext_email,
         params.outdir,
         params.monochrome_logs,
-        NF_BUSCO_PHYLOGENY.out.multiqc_report
+        ch_pipeline_out.multiqc_report
     )
+
+    publish:
+    results        = ch_pipeline_out.results
+    //filtered_table = ch_pipeline_out.filtered_table
+    //phylogeny      = ch_pipeline_out.phylogeny
+    multiqc_report = ch_pipeline_out.multiqc_report
 }
 
 /*
@@ -96,38 +105,29 @@ output {
 
     results {
         path { rec ->
-            rec.final_annotation >> "${rec.id}/${rec.id}.annotation.gff3"
-            rec.proteome         >> "${rec.id}/${rec.id}.proteome.faa"
-            rec.masked_genome    >> "${rec.id}/${rec.id}.masked_genome.fna"
-            rec.multiqc_report   >> "${rec.id}/${rec.id}.multiqc_report.html"
-
-            rec.structural_annotation    >> "${rec.id}/structural_annotations/final/"
-            rec.intermediate_annotations >> "${rec.id}/structural_annotations/partially_cleaned/"
-            rec.alternative_annotations  >> "${rec.id}/structural_annotations/alternative/"
-
-
-            rec.eggnogmapper_output   >> "${rec.id}/functional_annotations/eggnog_mapper/"
-            rec.interproscan_output   >> "${rec.id}/functional_annotations/interproscan/"
-            rec.functional_annotation >> "${rec.id}/functional_annotations/"
-
-            rec.genome_stats                >> "${rec.id}/quality_controls/"
-            rec.structural_annotation_stats >> "${rec.id}/quality_controls/${rec.id}.structural_annotation_stats.yaml"
-            rec.functional_annotation_stats >> "${rec.id}/quality_controls/${rec.id}.functional_annotation_stats.yaml"
-            rec.omark                       >> "${rec.id}/quality_controls/"
+            rec.single_copy_proteins  >> "busco/single_copy_proteins/"
+            rec.busco_short_summaries >> "busco/short_summaries/"
+            rec.full_table            >> "busco/full_tables/"
+            
+            rec.filtered_single_copy_proteins >> "filtered_busco_proteins/"
+            
         }
     }
 
-    additional_results {
-        path { tool_name, id, files ->
-            files >> "${id}/${tool_name}/"
+        /*
+    filtered_table {
+        path { file ->
+            file >> "filtered_busco_proteins/"
+        }
+    }
+    */
+
+    multiqc_report {
+        path { file ->
+            file >> "reporting/"
         }
     }
 
-    logs {
-        path { tool_name, id, files ->
-            files >> "${id}/${tool_name}/"
-        }
-    }
 
 }
 

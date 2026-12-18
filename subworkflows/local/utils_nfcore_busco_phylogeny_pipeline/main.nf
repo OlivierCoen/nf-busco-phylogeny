@@ -95,7 +95,7 @@ workflow PIPELINE_INITIALISATION {
     
 
     emit:
-    samplesheet = ch_samplesheet
+    ch_samplesheet
 
 }
 
@@ -165,18 +165,19 @@ def parseSamplesheet(input, folder) {
     if ( input ) {
         ch_samplesheet = channel.fromPath(input, checkIfExists: true)
                             .splitText()
-                            .map { f -> f.strip() }
-                            .filter{ f -> f != "" }
-                            .map{ f -> file(f, checkIfExists: true) }
+                            .map { file -> file.strip() }
+                            .filter{ file -> file != "" }
+                            .unique()
+                            .map{ file -> file(file, checkIfExists: true) }
     } else {
         ch_samplesheet = channel.fromPath("${folder}/*.{fasta,fa,faa,fas,fna}{,.gz}")
     }
-    
+
+    // assigning to each file an id, which is the file name without the extension
     return ch_samplesheet
-            .map{
-                f ->
-                    def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
-                    record(id: filestem, fasta: f)
+            .map{ file ->
+                    def filestem = file.name.endsWith(".gz") ? file.baseName.tokenize(".")[0..-2].join(".") : file.baseName
+                    record(id: filestem, fasta: file)
             }
 }
 

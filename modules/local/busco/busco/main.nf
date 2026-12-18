@@ -2,12 +2,13 @@ nextflow.enable.types = true
 
 process BUSCO_BUSCO {
 
+    tag "$id"
     label 'process_medium'
 
     conda "${moduleDir}/environment.yml"
-    container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-            ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/54/541932735559672d1f3e588126b044b579d484f98cc70b4903234801b45af193/data'
-            : 'community.wave.seqera.io/library/busco_gzip:6a1dc614c447962e'}"
+    container "${ workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
+            ? 'https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/fd/fd93359cce52c80ad33d58e18a694f37dc8aee9ccf2530cce8c42f9ade5c1f3f/data'
+            : 'community.wave.seqera.io/library/busco:6.1.0--c502c35c2ab05540' }"
     // Note: one test had to be disabled when switching to Busco 6.0.0, cf https://github.com/nf-core/modules/pull/8781/files
     // Try to restore it when upgrading Busco to a later version
 
@@ -15,10 +16,10 @@ process BUSCO_BUSCO {
         record(
             id: String,
             fasta: Path,
+            mode: String,
             lineage: String,
             download_path: Path,
         )
-        mode: String
 
     stage:
         stageAs fasta, 'tmp_input/*'
@@ -26,13 +27,14 @@ process BUSCO_BUSCO {
     output:
         record(
             id: id,
-            full_table: file("*.full_table.tsv")
+            full_table: file("*-busco/*/run_*/full_table.tsv", optional: true),
+            single_copy_faa: files("*-busco/*/run_*/busco_sequences/single_copy_busco_sequences/*.faa", optional: true)
         )
 
     topic:
-        tuple(id, files("short_summary/*.busco.txt"))                                  >> 'busco_multiqc'
-        tuple('busco', id, file("*-busco.batch_summary.txt"))                          >> 'additional_results'
-        tuple('busco', id, file('*-busco.log'))                                        >> 'logs'
+        tuple(id, files("short_summary.*.txt", optional: true))                        >> 'busco_multiqc'
+        tuple('busco', id, file("*-busco.batch_summary.no_genes.txt", optional: true)) >> 'additional_results'
+        tuple('busco', id, file("*-busco.log", optional: true))                        >> 'logs'
         tuple("${task.process}", 'busco', eval('busco --version | sed "s/^BUSCO //"')) >> 'versions'
 
     script:
@@ -42,13 +44,15 @@ process BUSCO_BUSCO {
         './*-busco/*/auto_lineage',
         './*-busco/*/**/{miniprot,hmmer,.bbtools}_output',
         './*-busco/*/prodigal_output/predicted_genes/tmp/',
+        './*-busco/*/tmp/',
     ]
+    def clean_cmd = "rm -fr ${intermediate_files.join(' ')}"
     def bbtools_memory_preferred = task.memory * 0.25
     def bbtools_memory_minimum = 120.MB
     def bbtools_memory = bbtools_memory_preferred > bbtools_memory_minimum ? "${bbtools_memory_preferred.toGiga()}g" : "${bbtools_memory_minimum.toMega()}m"
     """
     export BUSCO_BBTOOLS_MEMORY=${bbtools_memory}
-
+    
     # Fix Augustus for Apptainer
     ENV_AUGUSTUS=/opt/conda/etc/conda/activate.d/augustus.sh
     set +u
@@ -74,7 +78,7 @@ process BUSCO_BUSCO {
         if [ "\${FASTA##*.}" == 'gz' ]; then
             gzip -cdf "\$FASTA" > \$( basename "\$FASTA" .gz )
         else
-            cp -P "\$FASTA" .
+            ln -s "\$FASTA" .
         fi
     done
     cd ..
@@ -84,39 +88,24 @@ process BUSCO_BUSCO {
         --in "\$INPUT_SEQS" \\
         --out ${prefix}-busco \\
         --mode ${mode} \\
-        --lineage $lineage \\ \\
+        --lineage $lineage \\
         --download_path $download_path \\
         ${args}
 
     # clean up
     rm -rf "\$INPUT_SEQS"
-    rm -fr ${intermediate_files.join(' ')}
+    ${clean_cmd}
+    # find and remove broken symlinks from the cleanup
+    find . -xtype l -delete
 
     # Move files to avoid staging/publishing issues
-    mv ${prefix}-busco/batch_summary.txt ${prefix}-busco.batch_summary.txt
-    
-    mkdir short_summary
-    mv ${prefix}-busco/short_summary.*.txt short_summary/${prefix}.busco.txt || echo "Short summary was not available: No genes were found."
-
-    # putting all single copy proteins in one file
-    single_copy_sequence_folder="${prefix}-busco/run_${lineage}/busco_sequences/single_copy_busco_sequences"
-    if [ -d \$single_copy_sequence_folder ]; then
-        cat \${single_copy_sequence_folder}/*.faa > single_copy_proteins.faa
-    else
-        echo "No single copy proteins found"
-    fi
-
-    # renaming full_table
-    if [ -f ${prefix}-busco/run_${lineage}/full_table.tsv ]; then
-        mv ${prefix}-busco/run_${lineage}/full_table.tsv ${prefix}.full_table.tsv
-    fi
-
+    # Split rows by status (column 2), since status rows have empty metric columns
+    awk -F'\\t' -v p=${prefix}-busco.batch_summary '
+        \$2 == "Run failed; check logs" { print > (p ".failed.txt"); next }
+        \$2 == "No genes found" { print > (p ".no_genes.txt"); next }
+        { print > (p ".txt") }
+    ' ${prefix}-busco/batch_summary.txt
+    mv ${prefix}-busco/*/short_summary.*.{json,txt} . || echo "Short summaries were not available: No genes were found."
     mv ${prefix}-busco/logs/busco.log ${prefix}-busco.log
-
-    if grep 'Run failed; check logs' ${prefix}-busco.batch_summary.txt > /dev/null
-    then
-        echo "Busco run failed"
-        exit 1
-    fi
     """
 }

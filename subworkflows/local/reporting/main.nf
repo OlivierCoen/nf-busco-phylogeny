@@ -88,20 +88,11 @@ workflow REPORTING {
 
     def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
 
-    ch_multiqc_files = ch_multiqc_files
-        .mix( ch_collated_versions )
-        .mix(
-            ch_methods_description.collectFile(
-                name: 'methods_description_mqc.yaml',
-                sort: true
-            )
-        )
-
     // ------------------------------------------------------------------------------------
     // DATA
     // ------------------------------------------------------------------------------------
 
-    def ch_multiqc_files = ch_multiqc_files
+    def ch_multiqc_files = channel.empty()
                             .mix( channel.topic('mqc_busco_short_summaries_txt') )
 
     // making sure each multiqc file is emitted alone (not in a list) before grouping by

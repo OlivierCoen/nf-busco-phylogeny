@@ -8,12 +8,12 @@ include { ORTHOFINDER                       } from '../../../modules/local/ortho
 ========================================================================================
 */
 
-record Samplesheet {
+record Input {
     id: String
     fasta: Path
     single_copy_proteins: Path
     full_table: Path
-    single_copy_proteins_fasta: Path
+    filtered_single_copy_proteins: Path
 }
 
 workflow SEQUENCE_PHYLOGENY {
@@ -24,7 +24,7 @@ workflow SEQUENCE_PHYLOGENY {
     main:
 
     ORTHOFINDER(
-        ch_extracted_sequences.map{ meta, file -> file }.toSortedList(),
+        ch_main.map{ rec -> rec.filtered_single_copy_proteins }.toSortedList(),
         []
     )
 
