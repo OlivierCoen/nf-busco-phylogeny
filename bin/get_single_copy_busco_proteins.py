@@ -9,7 +9,7 @@ import pandas as pd
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-OUTFILE = "filtered_tables.tsv"
+OUTFILE = "filtered_single_copy_proteins.txt"
 
 BUSCO_FULL_TABLE_COLUMNS = [
     "busco_id",
@@ -54,7 +54,7 @@ def parse_busco_full_table(file: Path) -> pd.DataFrame:
     # keeping only complete (single copy) proteins
     df = df[df["status"] == "Complete"]
     # keeping only columns of interest
-    df = df[["busco_id", "sequence"]]
+    df = df[["busco_id"]]
     # adding column storing original file name
     df["filestem"] = file.name.replace(".full_table.tsv", "")
     return df
@@ -90,8 +90,11 @@ def main():
     valid_busco_ids = get_valid_busco_ids(df, args.presence_threshold)
 
     # filtering tables to keep only valid BUSCO ids
-    df = df[df["busco_id"].isin(valid_busco_ids)][["sequence", "filestem"]]
-    df.to_csv(OUTFILE, sep="\t", index=False)
+    filtered_single_copy_proteins = df[df["busco_id"].isin(valid_busco_ids)]["busco_id"].tolist()
+
+    with open(OUTFILE, "w") as f:
+        f.write("\n".join(filtered_single_copy_proteins))
+    
 
     logger.info("Done")
 

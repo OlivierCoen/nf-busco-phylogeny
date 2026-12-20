@@ -40,7 +40,6 @@ workflow NF_BUSCO_PHYLOGENY {
     
     emit:
     results        = ch_pipeline_out.results
-    filtered_table = ch_pipeline_out.filtered_table
     phylogeny      = ch_pipeline_out.phylogeny
     multiqc_report = ch_pipeline_out.multiqc_report // channel: /path/to/multiqc_report.html
 }
@@ -89,7 +88,6 @@ workflow {
 
     publish:
     results        = ch_pipeline_out.results
-    //filtered_table = ch_pipeline_out.filtered_table
     //phylogeny      = ch_pipeline_out.phylogeny
     multiqc_report = ch_pipeline_out.multiqc_report
 }
@@ -113,14 +111,6 @@ output {
             
         }
     }
-
-        /*
-    filtered_table {
-        path { file ->
-            file >> "filtered_busco_proteins/"
-        }
-    }
-    */
 
     multiqc_report {
         path { file ->

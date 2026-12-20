@@ -1,8 +1,8 @@
 nextflow.enable.types = true
 
-include { SEQKIT_CONCAT                        } from '../../../modules/nf-core/seqkit/concat'
-include { GET_SINGLE_COPY_BUSCO_PROTEINS                      } from '../../../modules/local/get_single_copy_busco_proteins'
-include { EXTRACT_SEQUENCES                                   } from '../../../modules/local/extract_sequences'
+include { RENAME_SEQUENCES as RENAME_BUSCO_SEQUENCES   } from '../../../modules/local/rename_sequences'
+include { GET_SINGLE_COPY_BUSCO_PROTEINS               } from '../../../modules/local/get_single_copy_busco_proteins'
+include { CONCAT_SEQUENCES                             } from '../../../modules/local/concat_sequences'
 
 /*
 ========================================================================================
@@ -30,46 +30,74 @@ workflow EXTRACT_SINGLE_COPY_SEQUENCES {
     main:
 
     // -----------------------------------------------
-    // CONCATENATE SINGLE COPY BUSCO PROTEINS 
+    // REPLACING THE HEADER OF EACH BUSCO SEQUENCE BY THE SEQUENCE OF THE ORGANISM
     // -----------------------------------------------
 
-    ch_concat_out = SEQKIT_CONCAT( 
-        ch_busco_out.map { rec -> [[id: rec.id], rec.single_copy_faa.toSorted() ] }
+    ch_renamed_busco_sequences = RENAME_BUSCO_SEQUENCES( 
+        ch_busco_out.map { rec -> record(id: rec.id, fasta_files: rec.single_copy_faa.toSorted()) }
     )
 
-    ch_main = ch_main.join(
-        ch_concat_out.fastx.map { meta, fasta -> record(id: meta.id, single_copy_proteins: fasta)},
-        by: 'id'
-    )
+    // each found busco ID, for each fasta file, in its own record
+    // 
+    ch_busco_proteins = ch_renamed_busco_sequences
+                            .map { rec -> 
+                                rec.renamed_fasta_files.collect { 
+                                    fasta -> record(id: rec.id, busco_id: fasta.baseName, fasta: fasta)
+                                }
+                            }
+                            // splitting each busco sequence in its own channel item
+                            .flatMap()
 
     // -----------------------------------------------
     // GET LIST OF SINGLE COPY PROTEINS PRESENT IN AT LEAST min_presence_threshold %
     // -----------------------------------------------
 
-    ch_filtered_table = GET_SINGLE_COPY_BUSCO_PROTEINS(
+    ch_filtered_list = GET_SINGLE_COPY_BUSCO_PROTEINS(
         ch_busco_out.map { rec -> rec.full_table }.toSortedList(),
         min_presence_threshold
     )
 
-    ch_filtered_table = ch_filtered_table.map { rec -> rec.table } // one item
+    // each valid busco ID in its own record
+    ch_valid_busco_ids = ch_filtered_list
+                            .map { rec -> 
+                                rec.table.splitText().collect{ 
+                                    busco_id -> record(busco_id: busco_id.strip()) 
+                                }
+                            }
+                            .flatMap()
+                            .unique() // just in case
 
+    // keep only valid busco IDs
+    ch_filtered_busco_proteins = ch_busco_proteins.join(ch_valid_busco_ids, by: 'busco_id')
+
+    
     // -----------------------------------------------
-    // EXTRACT SEQUENCES CORRESPONDING TO SELECTED SINGLE COPY PROTEINS FOR EACH FASTA
+    // FOR EACH BUSCO ID, CONCATENATE FASTA FROM ALL ORIGINAL FASTA FILES
     // -----------------------------------------------
 
-    ch_extracted_sequences = EXTRACT_SEQUENCES(
-        ch_main.map { rec -> record(id: rec.id, fasta: rec.single_copy_proteins) }, 
-        ch_filtered_table
-    )
+    // group faste files corresponding to the same busco ID, throughout all original fasta files
+    ch_grouped_busco_fasta_files = ch_filtered_busco_proteins
+                                    .map { rec -> [rec.busco_id, rec] } // prepare groupBy
+                                    .groupBy()
+                                    .map { busco_id, recs -> 
+                                        record(
+                                            id: busco_id,
+                                            fasta_files: recs.collect{ rec -> rec.fasta }.toSorted()
+                                        )
+                                    }
+
+    ch_busco_files_to_concat = ch_grouped_busco_fasta_files
+                                .filter{ rec -> rec.fasta_files.size() > 1 }
+
+    ch_single_busco_files    = ch_grouped_busco_fasta_files
+                                .filter{ rec -> rec.fasta_files.size() == 1 }
+                                .map { rec -> record(id: rec.id, fasta: rec.fasta_files[0]) }
+
+    ch_concat_out = CONCAT_SEQUENCES( ch_busco_files_to_concat )
+        
+    ch_busco_sequences = ch_concat_out.mix(ch_single_busco_files)
 
     emit:
-    results = ch_main.join(
-        ch_extracted_sequences.map { rec -> record(id: rec.id, filtered_single_copy_proteins: rec.fasta)},
-        by: 'id'
-    )
-    filtered_table = ch_filtered_table
-
-
-
+    sequences = ch_busco_sequences
 
 }

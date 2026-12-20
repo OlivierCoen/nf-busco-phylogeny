@@ -18,7 +18,7 @@ process GET_SINGLE_COPY_BUSCO_PROTEINS {
 
     output:
         record(
-            table: file("filtered_tables.tsv")
+            table: file("filtered_single_copy_proteins.txt")
         )
 
     topic:

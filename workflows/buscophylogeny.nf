@@ -51,22 +51,21 @@ workflow BUSCO_PHYLOGENY {
     // EXTRACT SINGLE COPY SEQUENCES FROM EACH FASTA
     // -----------------------------------------------
 
-    ch_extracted_filtered_single_copy_sequences = EXTRACT_SINGLE_COPY_SEQUENCES(
+    ch_grouped_busco_sequences = EXTRACT_SINGLE_COPY_SEQUENCES(
         ch_main,
         ch_busco_out,
         params.min_presence_threshold
     )
-
-    ch_main = ch_main.join(ch_extracted_filtered_single_copy_sequences.results, by :'id')
 
     // -----------------------------------------------
     // BUILD PHYLOGENY
     // -----------------------------------------------
 
     ch_phylogeny = SEQUENCE_PHYLOGENY(
-        ch_main
+        ch_grouped_busco_sequences,
+        params.sequence_aligner
     )
-
+    
     // -----------------------------------------------
     // MULTIQC
     // -----------------------------------------------
@@ -80,7 +79,6 @@ workflow BUSCO_PHYLOGENY {
 
     emit:
     results = ch_main
-    filtered_table = ch_extracted_filtered_single_copy_sequences.filtered_table
     phylogeny = ch_phylogeny
     multiqc_report = ch_report.toList() // channel: /path/to/multiqc_report.html
 
