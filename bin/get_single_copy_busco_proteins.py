@@ -60,8 +60,7 @@ def parse_busco_full_table(file: Path) -> pd.DataFrame:
     return df
 
 
-def get_valid_busco_ids(df: pd.DataFrame, presence_threshold: float) -> list[str]:
-    nb_tables = len(df["filestem"].unique())
+def get_valid_busco_ids(df: pd.DataFrame, nb_tables: int, presence_threshold: float) -> list[str]:
     # calculating total number of occurrences per busco_id across all tables
     busco_id_counts = df.groupby("busco_id")["filestem"].agg("count")
     # getting BUSCO ids that are present in at least `presence_threshold`*100% of the tables
@@ -87,13 +86,14 @@ def main():
         ignore_index=True,
     )
 
-    valid_busco_ids = get_valid_busco_ids(df, args.presence_threshold)
-
-    # filtering tables to keep only valid BUSCO ids
-    filtered_single_copy_proteins = df[df["busco_id"].isin(valid_busco_ids)]["busco_id"].tolist()
+    valid_busco_ids = get_valid_busco_ids(
+        df, 
+        len(args.full_tables), 
+        args.presence_threshold
+    )
 
     with open(OUTFILE, "w") as f:
-        f.write("\n".join(filtered_single_copy_proteins))
+        f.write("\n".join(valid_busco_ids))
     
 
     logger.info("Done")

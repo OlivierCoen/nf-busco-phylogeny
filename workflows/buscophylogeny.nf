@@ -63,7 +63,9 @@ workflow BUSCO_PHYLOGENY {
 
     ch_phylogeny = SEQUENCE_PHYLOGENY(
         ch_grouped_busco_sequences,
-        params.sequence_aligner
+        params.aligner,
+        params.skip_alignment_trimming,
+        params.tree_builder
     )
     
     // -----------------------------------------------

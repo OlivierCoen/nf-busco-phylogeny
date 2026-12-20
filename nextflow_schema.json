@@ -60,12 +60,24 @@
                     "default": "auto",
                     "help": "Minimum ratio of occurences in dataset for BUSCO proteins. "
                 },
-                "sequence_aligner": {
+                "aligner": {
                     "type": "string",
-                    "description": "Tool to use for sequence alignment. Choose between the MAFFT / Muscle (super5).",
-                    "enum": ["mafft", "muscle_super5"],
+                    "description": "Tool to use for sequence alignment. Choose between MAFFT / Muscle (super5).",
+                    "enum": ["mafft", "muscle"],
                     "default": "mafft"
-                }
+                },
+                "skip_alignment_trimming": {
+                    "type": "boolean",
+                    "description": "Skip trimming of alignments",
+                    "default": false,
+                    "fa_icon": "fas fa-hand-scissors"
+                },
+                "tree_builder": {
+                    "type": "string",
+                    "description": "Tool to use for tree building. Choose between IQTree / FastTree.",
+                    "enum": ["iqtree", "fasttree"],
+                    "default": "iqtree"
+                },
             }
         },
         "institutional_config_options": {

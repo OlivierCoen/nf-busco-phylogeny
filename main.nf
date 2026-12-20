@@ -88,7 +88,7 @@ workflow {
 
     publish:
     results        = ch_pipeline_out.results
-    //phylogeny      = ch_pipeline_out.phylogeny
+    phylogeny      = ch_pipeline_out.phylogeny
     multiqc_report = ch_pipeline_out.multiqc_report
 }
 
@@ -109,6 +109,12 @@ output {
             
             rec.filtered_single_copy_proteins >> "filtered_busco_proteins/"
             
+        }
+    }
+
+    phylogeny {
+        path { meta, file ->
+            file >> "phylogeny/"
         }
     }
 
