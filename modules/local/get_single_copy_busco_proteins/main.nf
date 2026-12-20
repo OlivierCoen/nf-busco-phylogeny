@@ -11,7 +11,7 @@ process GET_SINGLE_COPY_BUSCO_PROTEINS {
 
     input:
         full_tables: List<Path>
-        min_presence_threshold: Number
+        min_presence_threshold: Number?
 
     stage:
         stageAs full_tables, '?/*'
@@ -26,10 +26,11 @@ process GET_SINGLE_COPY_BUSCO_PROTEINS {
         tuple("${task.process}", 'pandas', eval('python3 -c "import pandas; print(pandas.__version__)"')) >> 'versions'
 
     script:
+    def min_presence_threshold_arg = min_presence_threshold ? "--presence-threshold $min_presence_threshold" : ""
     """
     get_single_copy_busco_proteins.py \\
         --full-tables ${full_tables.join(' ')} \\
-        --presence-threshold $min_presence_threshold
+        $min_presence_threshold_arg
     """
 
 }

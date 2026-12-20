@@ -57,7 +57,7 @@
                     "description": "Minimum ratio of occurences in dataset for BUSCO proteins",
                     "minimum": 0,
                     "maximum": 1,
-                    "default": "auto",
+                    "default": null,
                     "help": "Minimum ratio of occurences in dataset for BUSCO proteins. "
                 },
                 "aligner": {

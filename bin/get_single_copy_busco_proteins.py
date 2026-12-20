@@ -21,6 +21,9 @@ BUSCO_FULL_TABLE_COLUMNS = [
     "description",
 ]
 
+NBINS = 1000
+FRACTION_PRESENCE_ARGMAX_MARGIN = 0.05
+
 
 #####################################################
 #####################################################
@@ -43,7 +46,6 @@ def parse_args():
         "--presence-threshold",
         type=float,
         dest="presence_threshold",
-        required=True,
         help="Mininum percentage of presence among the set of species",
     )
     return parser.parse_args()
@@ -60,13 +62,24 @@ def parse_busco_full_table(file: Path) -> pd.DataFrame:
     return df
 
 
-def get_valid_busco_ids(df: pd.DataFrame, nb_tables: int, presence_threshold: float) -> list[str]:
+def get_busco_frequence(df: pd.DataFrame, nb_tables: int) -> pd.Series:
     # calculating total number of occurrences per busco_id across all tables
     busco_id_counts = df.groupby("busco_id")["filestem"].agg("count")
-    # getting BUSCO ids that are present in at least `presence_threshold`*100% of the tables
-    return busco_id_counts[
-        busco_id_counts.div(nb_tables) >= presence_threshold
-    ].index.tolist()
+    return busco_id_counts.div(nb_tables).rename("fraction")
+
+
+def get_fraction_presence_argmax(fraction_presence: pd.Series) -> float:
+    # asociae each busco ID to a histogram bin
+    binned = pd.cut(fraction_presence, bins=NBINS)
+    # get bin having the max count of busco IDs
+    vc = binned.value_counts()
+    argmax_bin = vc[vc == vc.max()]
+    # return the lower bound of the bin
+    return argmax_bin.index[0].left
+
+
+def get_valid_busco_ids(fraction_presence: pd.Series, presence_threshold: float) -> list[str]:
+    return fraction_presence[fraction_presence >= presence_threshold].index.tolist()
 
 
 #####################################################
@@ -86,11 +99,17 @@ def main():
         ignore_index=True,
     )
 
-    valid_busco_ids = get_valid_busco_ids(
-        df, 
-        len(args.full_tables), 
-        args.presence_threshold
-    )
+    nb_tables = len(args.full_tables)
+    fraction_presence = get_busco_frequence(df, nb_tables) 
+
+    if args.presence_threshold is not None:
+        presence_threshold = args.presence_threshold
+    else:
+        argmax = get_fraction_presence_argmax(fraction_presence)
+        # keeping a margin relative the max value
+        presence_threshold = argmax - FRACTION_PRESENCE_ARGMAX_MARGIN
+
+    valid_busco_ids = get_valid_busco_ids(fraction_presence, presence_threshold)
 
     with open(OUTFILE, "w") as f:
         f.write("\n".join(valid_busco_ids))
