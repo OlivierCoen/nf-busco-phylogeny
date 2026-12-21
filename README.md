@@ -14,29 +14,30 @@
 
 ## Introduction
 
-<<<<<<< HEAD
-**nf/busco-phylogeny** is a simple bioinformatics pipeline that buids a phylogenetic tree using BUSCO proteins and Orthofinder.
-=======
-**nf/busco-phylogeny** is a bioinformatics pipeline that ...
+**nf/busco-phylogeny** is a simple bioinformatics pipeline that buids a phylogenetic tree from a set of fasta files using BUSCO proteins. The input Fasta files can be genomes or proteomes. A mix of both is also possible.
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
-
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
->>>>>>> TEMPLATE
 
 ## Usage
 
 > [!NOTE]
 > If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
+First, prepare a folder containing `fasta` sequences.
 
-First, prepare a file listing paths to your proteomes (one proteome per line):
+> [! TIP]
+> Fasta files may have `.fa`, `.fasta`, `.fna` or `.faa`, and can be gzipped.
+
+Now, you can run the pipeline using:
+
+```bash
+nextflow run OlivierCoen/nf-busco-phylogeny \
+   -profile <docker/apptainer/conda/...> \
+   --folder <FOLDER> \
+   --busco_lineage <BUSCO lINEAGE> \
+   --outdir <OUTDIR>
+```
+
+Alternatively, you can also prepare a file listing paths to the `fasta` sequences:
 
 ```txt
 /path/to/proteome1.fasta
@@ -45,12 +46,12 @@ First, prepare a file listing paths to your proteomes (one proteome per line):
 /path/to/proteome4.fa.gz
 ```
 
-Now, you can run the pipeline using:
+In this case, the pipeline can be run using:
 
 ```bash
-nextflow run nf/busco-phylogeny \
+nextflow run OlivierCoen/nf-busco-phylogeny \
    -profile <docker/apptainer/conda/...> \
-   --input <FILE LISTING PROTEOMES> \
+   --input <FILE LISTING FASTA FILES> \
    --busco_lineage <BUSCO lINEAGE> \
    --outdir <OUTDIR>
 ```

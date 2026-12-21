@@ -61,7 +61,7 @@ workflow {
         params.monochrome_logs,
         args,
         params.outdir,
-        params.input,
+        params.samplesheet,
         params.folder,
         params.help,
         params.help_full,

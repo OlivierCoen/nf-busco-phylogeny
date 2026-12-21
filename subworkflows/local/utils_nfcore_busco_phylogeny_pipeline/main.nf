@@ -33,7 +33,7 @@ workflow PIPELINE_INITIALISATION {
     monochrome_logs   // boolean: Do not use coloured log outputs
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
-    input             //  string: Path to input samplesheet
+    samplesheet       //  string: Path to input samplesheet
     folder            //  string: Path to input folder
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
@@ -61,7 +61,7 @@ workflow PIPELINE_INITIALISATION {
         before_text = before_text.replaceAll(/\033\[[0-9;]*m/, '')
     }
 
-    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --input samplesheet.csv --outdir <OUTDIR>"
+    command = "nextflow run ${workflow.manifest.name} -profile <docker/singularity/.../institute> --folder <FOLDER> --outdir <OUTDIR>"
 
     UTILS_NFSCHEMA_PLUGIN (
         workflow,
@@ -86,12 +86,12 @@ workflow PIPELINE_INITIALISATION {
     //
     // Check parameters
     //
-    valideParameters(input, folder)
+    valideParameters(samplesheet, folder)
 
     //
-    // Create channel from input file provided through params.input
+    // Create channel from input file provided through params.samplesheet
     //
-    ch_samplesheet = parseSamplesheet(input, folder)
+    ch_samplesheet = parseSamplesheet(samplesheet, folder)
     
 
     emit:
@@ -151,33 +151,33 @@ workflow PIPELINE_COMPLETION {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-def valideParameters(input, folder) {
-    if ( input && folder ) {
-        error("Please provide either --input or --folder, not both.")
-    } else if ( !input && !folder ) {
-        error("Please provide one of --input / --folder.")
+def valideParameters(samplesheet, folder) {
+    if ( samplesheet && folder ) {
+        error("Please provide either --samplesheet or --folder, not both.")
+    } else if ( !samplesheet && !folder ) {
+        error("Please provide one of --samplesheet / --folder.")
     }
 }
 
 
-def parseSamplesheet(input, folder) {
+def parseSamplesheet(samplesheet, folder) {
     def ch_samplesheet = channel.empty()
-    if ( input ) {
-        ch_samplesheet = channel.fromPath(input, checkIfExists: true)
+    if ( samplesheet ) {
+        ch_samplesheet = channel.fromPath(samplesheet, checkIfExists: true)
                             .splitText()
-                            .map { file -> file.strip() }
-                            .filter{ file -> file != "" }
+                            .map { f -> f.strip() }
+                            .filter{ f -> f != "" }
                             .unique()
-                            .map{ file -> file(file, checkIfExists: true) }
+                            .map{ f -> file(f, checkIfExists: true) }
     } else {
         ch_samplesheet = channel.fromPath("${folder}/*.{fasta,fa,faa,fas,fna}{,.gz}")
     }
 
     // assigning to each file an id, which is the file name without the extension
     return ch_samplesheet
-            .map{ file ->
-                    def filestem = file.name.endsWith(".gz") ? file.baseName.tokenize(".")[0..-2].join(".") : file.baseName
-                    record(id: filestem, fasta: file)
+            .map{ f ->
+                    def filestem = f.name.endsWith(".gz") ? f.baseName.tokenize(".")[0..-2].join(".") : f.baseName
+                    record(id: filestem, fasta: f)
             }
 }
 
