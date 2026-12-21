@@ -37,6 +37,7 @@ workflow BUSCO_PHYLOGENY {
     ch_fasta_prep = FASTA_PREPARATION( ch_main )
 
     ch_main = ch_fasta_prep.prepared
+    ch_fasta_stats = ch_fasta_prep.stats
 
     // -----------------------------------------------
     // DOWNLOAD BUSCO DATASET (ONCE FOR ALL FASTA FILES) AND RUN BUSCO ON EACH GENOME / PROTEOME
@@ -73,6 +74,7 @@ workflow BUSCO_PHYLOGENY {
     // -----------------------------------------------
 
     ch_report = REPORTING(
+        ch_fasta_stats,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,

@@ -1,6 +1,6 @@
 nextflow.enable.types = true
 
-include { BUSCO_DOWNLOAD                       } from '../../../modules/local/busco/download'
+include { BUSCO_DOWNLOAD                       } from '../../../modules/nf-core/busco/download'
 include { BUSCO_BUSCO as RUN_BUSCO             } from '../../../modules/local/busco/busco'
 
 /*
@@ -27,24 +27,23 @@ workflow BUSCO {
     // DOWNLOAD BUSCO DATASET (SPECIFIC TO LINEAGE)
     // -----------------------------------------------
 
-    ch_downloaded_dataset = BUSCO_DOWNLOAD( busco_lineage )
+    ch_busco_download_out = BUSCO_DOWNLOAD( busco_lineage )
 
-    
+    ch_busco_dataset = ch_busco_download_out.download_dir
 
     // -----------------------------------------------
     // RUN BUSCO ON EACH FASTA FILE
     // -----------------------------------------------
     
     ch_busco_input = ch_main
-                        .combine(ch_downloaded_dataset)
-                        .map { rec1, rec2 -> rec1 + rec2 }
-                        .map { rec -> record(
+                        .combine(ch_busco_dataset)
+                        .map { rec, busco_dataset -> record(
                             id: rec.id,
                             fasta: rec.fasta,
                             mode: rec.mode,
-                            lineage: rec.busco_lineage,
-                            download_path: rec.busco_download_path
+                            download_path: busco_dataset
                         )}
+                        .view()
 
     ch_busco_out = RUN_BUSCO( ch_busco_input )
 

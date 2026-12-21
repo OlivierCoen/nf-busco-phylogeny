@@ -16,6 +16,7 @@ include { paramsSummaryMap                       } from 'plugin/nf-schema'
 workflow REPORTING {
 
     take:
+    ch_fasta_stats
     multiqc_config
     multiqc_logo
     multiqc_methods_description
