@@ -21,8 +21,10 @@ BUSCO_FULL_TABLE_COLUMNS = [
     "description",
 ]
 
-NBINS = 1000
-FRACTION_PRESENCE_ARGMAX_MARGIN = 0.05
+NBINS = 100
+FRACTION_PRESENCE_ARGMAX_MARGIN = 0.02
+
+FRACTION_PRESENCE_BINS_OUTFILE = "busco_fraction_presence_distribution.tsv"
 
 
 #####################################################
@@ -68,14 +70,19 @@ def get_busco_frequence(df: pd.DataFrame, nb_tables: int) -> pd.Series:
     return busco_id_counts.div(nb_tables).rename("fraction")
 
 
-def get_fraction_presence_argmax(fraction_presence: pd.Series) -> float:
-    # asociae each busco ID to a histogram bin
-    binned = pd.cut(fraction_presence, bins=NBINS)
+def get_fraction_presence_argmax(fraction_presence: pd.Series) -> tuple[pd.Series, float]:
+    # build intervals from 0 to 1 having width 1 / NBINS
+    interval = pd.interval_range(start=0, end=1, periods=NBINS)
+    # asociate each busco ID to a histogram bin
+    binned = pd.cut(fraction_presence, bins=interval)
+    # keep only the lower bound of each interval
+    binned = binned.map(lambda iv: iv.left.round(2))
     # get bin having the max count of busco IDs
     vc = binned.value_counts()
-    argmax_bin = vc[vc == vc.max()]
-    # return the lower bound of the bin
-    return argmax_bin.index[0].left
+    # get the lower bound of the bin
+    argmax = vc[vc == vc.max()]
+    # format the distribution of fraction of presence
+    return vc.sort_index(), argmax.index[0]
 
 
 def get_valid_busco_ids(fraction_presence: pd.Series, presence_threshold: float) -> list[str]:
@@ -102,19 +109,29 @@ def main():
     nb_tables = len(args.full_tables)
     fraction_presence = get_busco_frequence(df, nb_tables) 
 
+    fraction_presence_distribution, argmax = get_fraction_presence_argmax(fraction_presence)
+    logger.info(f"Max fraction of presence: {argmax}")
+
     if args.presence_threshold is not None:
+        logger.info(f"Using user-provided presence threshold {args.presence_threshold}")
         presence_threshold = args.presence_threshold
     else:
-        argmax = get_fraction_presence_argmax(fraction_presence)
         # keeping a margin relative the max value
         presence_threshold = argmax - FRACTION_PRESENCE_ARGMAX_MARGIN
+        logger.info(f"Using presence threshold {presence_threshold} adapted from analysed data")
 
     valid_busco_ids = get_valid_busco_ids(fraction_presence, presence_threshold)
 
     with open(OUTFILE, "w") as f:
         f.write("\n".join(valid_busco_ids))
-    
 
+    fraction_presence_distribution.to_csv(
+        FRACTION_PRESENCE_BINS_OUTFILE, 
+        sep="\t", 
+        index=True,
+       header=False
+    )
+    
     logger.info("Done")
 
 

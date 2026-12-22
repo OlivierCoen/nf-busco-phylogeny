@@ -18,6 +18,7 @@ workflow REPORTING {
     take:
     ch_fasta_stats
     ch_busco_short_summary
+    ch_busco_fraction_presence_distribution
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -97,6 +98,7 @@ workflow REPORTING {
     def ch_multiqc_files = channel.empty()
                             .mix( ch_fasta_stats )
                             .mix( ch_busco_short_summary )
+                            .mix( ch_busco_fraction_presence_distribution )
 
     // making sure each multiqc file is emitted alone (not in a list) before grouping by
     def ch_multiqc_file_list = ch_multiqc_files

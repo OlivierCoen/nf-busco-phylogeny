@@ -52,15 +52,15 @@ workflow EXTRACT_SINGLE_COPY_SEQUENCES {
     // GET LIST OF SINGLE COPY PROTEINS PRESENT IN AT LEAST min_presence_threshold %
     // -----------------------------------------------
 
-    ch_filtered_list = GET_SINGLE_COPY_BUSCO_PROTEINS(
+    ch_out = GET_SINGLE_COPY_BUSCO_PROTEINS(
         ch_busco_out.map { rec -> rec.full_table }.toSortedList(),
         min_presence_threshold
     )
 
     // each valid busco ID in its own record
-    ch_valid_busco_ids = ch_filtered_list
-                            .map { rec -> 
-                                rec.table.splitText().collect{ 
+    ch_valid_busco_ids = ch_out.filtered_list
+                            .map { file -> 
+                                file.splitText().collect{ 
                                     busco_id -> record(busco_id: busco_id.strip()) 
                                 }
                             }
@@ -98,6 +98,7 @@ workflow EXTRACT_SINGLE_COPY_SEQUENCES {
     ch_busco_sequences = ch_concat_out.mix(ch_single_busco_files)
 
     emit:
-    sequences = ch_busco_sequences
+    concatenated_sequences      = ch_busco_sequences
+    busco_frac_presence_distrib = ch_out.distribution
 
 }

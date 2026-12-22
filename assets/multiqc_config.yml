@@ -19,15 +19,26 @@ run_modules:
   - seqkit
 
 module_order:
-  - busco:
-      pconfig:
-        cpswitch: true # show the 'Counts / Percentages' switch
-        cpswitch_c_active: false # show pct per default
-
+  - custom_content
+  - busco
   - seqkit
 
+custom_data:
+  busco_fraction_presence:
+    id: 'busco_fraction_presence'
+    section_name: 'Fraction of presence of BUSCO proteins'
+    description: 'Fraction of presence of BUSCO proteins among all analysed organisms.'
+    format: 'tsv'
+    plot_type: 'linegraph'
+    pconfig:
+        title: 'Fraction of presence of BUSCO proteins among all organisms'
+        xlab: 'Fraction of presence'
+        ylab: 'Number of BUSCO proteins'
+    
 sp:
   busco:
     fn: "*short_summary.*.txt"
   seqkit/stats:
     fn: "*.seqkit_stats.tsv"
+  busco_fraction_presence:
+    fn: "*busco_fraction_presence_distribution.tsv"

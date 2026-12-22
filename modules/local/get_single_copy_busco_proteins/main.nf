@@ -17,9 +17,8 @@ process GET_SINGLE_COPY_BUSCO_PROTEINS {
         stageAs full_tables, '?/*'
 
     output:
-        record(
-            table: file("filtered_single_copy_proteins.txt")
-        )
+        filtered_list = file("filtered_single_copy_proteins.txt")
+        distribution  = file("busco_fraction_presence_distribution.tsv")
 
     topic:
         tuple("${task.process}", 'python', eval("python3 --version | sed 's/Python //'"))                 >> 'versions'
