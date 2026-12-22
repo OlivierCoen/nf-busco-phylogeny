@@ -25,14 +25,14 @@ process BUSCO_BUSCO {
         stageAs fasta, 'tmp_input/*'
 
     output:
-        record(
+        results=record(
             id: id,
             full_table: file("*-busco/*/run_*/full_table.tsv", optional: true),
             single_copy_faa: files("*-busco/*/run_*/busco_sequences/single_copy_busco_sequences/*.faa", optional: true)
         )
+        short_summary=file("short_summary.*.txt", optional: true)
 
     topic:
-        tuple(id, files("short_summary.*.txt", optional: true))                        >> 'busco_multiqc'
         tuple('busco', id, file("*-busco.batch_summary.no_genes.txt", optional: true)) >> 'additional_results'
         tuple('busco', id, file("*-busco.log", optional: true))                        >> 'logs'
         tuple("${task.process}", 'busco', eval('busco --version | sed "s/^BUSCO //"')) >> 'versions'

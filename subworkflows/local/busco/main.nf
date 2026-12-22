@@ -41,14 +41,14 @@ workflow BUSCO {
                             id: rec.id,
                             fasta: rec.fasta,
                             mode: rec.mode,
+                            lineage: busco_lineage,
                             download_path: busco_dataset
                         )}
-                        .view()
 
     ch_busco_out = RUN_BUSCO( ch_busco_input )
 
-
     emit:
-    ch_busco_out
+    results        = ch_busco_out.results
+    short_summary  = ch_busco_out.short_summary
 
 }

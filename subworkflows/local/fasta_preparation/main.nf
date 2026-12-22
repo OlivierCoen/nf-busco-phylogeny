@@ -53,6 +53,6 @@ workflow FASTA_PREPARATION {
 
     emit:
     prepared = ch_main
-    stats = ch_stats_out.stats
+    stats = ch_stats_out.stats.map { meta, file -> file }
     
 }

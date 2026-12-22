@@ -1,6 +1,6 @@
 {
-    "name": "nf/busco-phylogeny",
-    "homePage": "https://github.com/nf/busco-phylogeny",
+    "name": "nf-busco-phylogeny",
+    "homePage": "https://github.com/OlivierCoen/nf-busco-phylogeny",
     "repos": {
         "https://github.com/nf-core/modules.git": {
             "modules": {

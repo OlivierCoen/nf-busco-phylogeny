@@ -1,7 +1,7 @@
 nextflow.enable.types = true
 
 //
-// Subworkflow with functionality specific to the nf/busco-phylogeny pipeline
+// Subworkflow with functionality specific to the nf-busco-phylogeny pipeline
 //
 
 /*
@@ -186,23 +186,30 @@ def parseSamplesheet(samplesheet, folder) {
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
+    def style = 'style="margin-left: 20px;"'
     def citation_text = [
             "Tools used in the workflow included:",
-            "MultiQC (Ewels et al. 2016)",
-            "."
+            "<li ${style}>SeqKit2 (Shen et al. 2024)</li>",
+            "<li ${style}>BUSCO (Tegenfeldt et al. 2025)</li>",
+            params["aligner"] == 'mafft' ? "<li ${style}>MAFFT (Kuraku et al. 2013)</li>": "<li ${style}>MUSCLE5 (Edgar et al. 2022)</li>",
+            params["skip_alignment_trimming"] ? "" : "<li ${style}>Trimal (Capella-Gutiérrez et al. 2009)</li>",
+            "<li ${style}>AMAS (Borowiec et al. 2016)</li>",
+            params["tree_builder"] == 'iqtree' ? "<li ${style}>IQTree3 (Wong et al. 2026)</li>": "<li ${style}>FastTree2 (Price et al. 2010)</li>",
+            "<li ${style}>MultiQC (Ewels et al. 2016)</li>"
         ].join(' ').trim()
 
     return citation_text
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
     def reference_text = [
+            "<li>Shen W, Sipos B, Zhao L. SeqKit2: A Swiss army knife for sequence and alignment processing. iMeta. 2024;3(3):e191. doi:10.1002/imt2.191</li>",
+            "<li>Tegenfeldt F, Kuznetsov D, Manni M, Berkeley M, Zdobnov EM, Kriventseva EV. OrthoDB and BUSCO update: annotation of orthologs with wider sampling of genomes. Nucleic Acids Res. 2025;53(D1):D516-D522. doi:10.1093/nar/gkae987</li>",
+            params["aligner"] == 'mafft' ? "<li>Kuraku S, Zmasek CM, Nishimura O, Katoh K. aLeaves facilitates on-demand exploration of metazoan gene family trees on MAFFT sequence alignment server with enhanced interactivity. Nucleic Acids Res. 2013;41(W1):W22-W28. doi:10.1093/nar/gkt389</li>": "<li>Edgar RC. Muscle5: High-accuracy alignment ensembles enable unbiased assessments of sequence homology and phylogeny. Nat Commun. 2022;13(1):6968. doi:10.1038/s41467-022-34630-w</li>",
+            params["skip_alignment_trimming"] ? "" : "<li>Capella-Gutiérrez S, Silla-Martínez JM, Gabaldón T. trimAl: a tool for automated alignment trimming in large-scale phylogenetic analyses. Bioinformatics. 2009;25(15):1972-1973. doi:10.1093/bioinformatics/btp348</li>",
+            "<li>Borowiec ML. AMAS: a fast tool for alignment manipulation and computing of summary statistics. PeerJ. 2016;4:e1660. doi:10.7717/peerj.1660</li>",
+            params["tree_builder"] == 'iqtree' ? "<li>Wong TKF, Ly-Trong N, Ren H, et al. IQ-TREE 3: phylogenomic inference software using complex evolutionary models. Mol Biol Evol. 2026;43(5). doi:10.1093/molbev/msag117</li>": "<li>Price MN, Dehal PS, Arkin AP. FastTree 2 – Approximately Maximum-Likelihood Trees for Large Alignments. PLOS ONE. 2010;5(3):e9490. doi:10.1371/journal.pone.0009490</li>",
+            params["tree_builder"] == 'iqtree' ? "<li>All papers mentioned in https://iqtree.github.io/doc/Home#how-to-cite-iq-tree</li>": "",
             "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
         ].join(' ').trim()
 
@@ -230,12 +237,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["nodoi_text"] = meta.manifest_map.doi ? "" : "<li>If available, make sure to update the text to include the Zenodo DOI of version of the pipeline used. </li>"
 
     // Tool references
-    meta["tool_citations"] = ""
-    meta["tool_bibliography"] = ""
-
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
+    meta["tool_bibliography"] = toolBibliographyText()
 
 
     def methods_text = mqc_methods_yaml.text

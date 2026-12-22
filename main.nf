@@ -39,9 +39,10 @@ workflow NF_BUSCO_PHYLOGENY {
     ch_pipeline_out = BUSCO_PHYLOGENY ( samplesheet )
     
     emit:
-    results        = ch_pipeline_out.results
-    phylogeny      = ch_pipeline_out.phylogeny
-    multiqc_report = ch_pipeline_out.multiqc_report // channel: /path/to/multiqc_report.html
+    busco_results       = ch_pipeline_out.busco_results
+    busco_short_summary = ch_pipeline_out.busco_short_summary
+    phylogeny           = ch_pipeline_out.phylogeny
+    multiqc_report      = ch_pipeline_out.multiqc_report
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -87,9 +88,10 @@ workflow {
     )
 
     publish:
-    results        = ch_pipeline_out.results
-    phylogeny      = ch_pipeline_out.phylogeny
-    multiqc_report = ch_pipeline_out.multiqc_report
+    busco_results       = ch_pipeline_out.busco_results
+    busco_short_summary = ch_pipeline_out.busco_short_summary
+    phylogeny           = ch_pipeline_out.phylogeny
+    multiqc_report      = ch_pipeline_out.multiqc_report
 }
 
 /*
@@ -101,27 +103,22 @@ workflow {
 
 output {
 
-    results {
+    busco_results {
         path { rec ->
-            rec.single_copy_proteins  >> "busco/single_copy_proteins/"
-            rec.busco_short_summaries >> "busco/short_summaries/"
-            rec.full_table            >> "busco/full_tables/"
-            
-            rec.filtered_single_copy_proteins >> "filtered_busco_proteins/"
-            
+            rec.full_table >> "busco/full_tables/"
+        }
+    }
+
+    busco_short_summary {
+        path { file ->
+            file  >> "busco/short_summaries/"
         }
     }
 
     phylogeny {
-        path { meta, file ->
-            file >> "phylogeny/"
-        }
     }
 
     multiqc_report {
-        path { file ->
-            file >> "reporting/"
-        }
     }
 
 

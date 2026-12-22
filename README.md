@@ -1,8 +1,8 @@
-# nf/busco-phylogeny
+# nf-busco-phylogeny
 
-[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_In_GitHub_Codespaces-black?labelColor=grey&logo=github)](https://github.com/codespaces/new/nf/busco-phylogeny)
-[![GitHub Actions CI Status](https://github.com/nf/busco-phylogeny/actions/workflows/nf-test.yml/badge.svg)](https://github.com/nf/busco-phylogeny/actions/workflows/nf-test.yml)
-[![GitHub Actions Linting Status](https://github.com/nf/busco-phylogeny/actions/workflows/linting.yml/badge.svg)](https://github.com/nf/busco-phylogeny/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![Open in GitHub Codespaces](https://img.shields.io/badge/Open_In_GitHub_Codespaces-black?labelColor=grey&logo=github)](https://github.com/codespaces/new/nf-busco-phylogeny)
+[![GitHub Actions CI Status](https://github.com/OlivierCoen/nf-busco-phylogeny/actions/workflows/nf-test.yml/badge.svg)](https://github.com/OlivierCoen/nf-busco-phylogeny/actions/workflows/nf-test.yml)
+[![GitHub Actions Linting Status](https://github.com/OlivierCoen/nf-busco-phylogeny/actions/workflows/linting.yml/badge.svg)](https://github.com/OlivierCoen/nf-busco-phylogeny/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
 [![Nextflow](https://img.shields.io/badge/version-%E2%89%A525.10.4-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
@@ -10,11 +10,11 @@
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
-[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/nf/busco-phylogeny)
+[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/OlivierCoen/nf-busco-phylogeny)
 
 ## Introduction
 
-**nf/busco-phylogeny** is a simple bioinformatics pipeline that buids a phylogenetic tree from a set of fasta files using BUSCO proteins. The input Fasta files can be genomes or proteomes. A mix of both is also possible.
+**nf-busco-phylogeny** is a simple bioinformatics pipeline that buids a phylogenetic tree from a set of fasta files using BUSCO proteins. The input Fasta files can be genomes or proteomes. A mix of both is also possible.
 
 
 ## Usage
@@ -24,8 +24,8 @@
 
 First, prepare a folder containing `fasta` sequences.
 
-> [! TIP]
-> Fasta files may have `.fa`, `.fasta`, `.fna` or `.faa`, and can be gzipped.
+> [!TIP]
+> Fasta files may have `.fa`, `.fasta`, `.fna` or `.faa` extension, and can be gzipped.
 
 Now, you can run the pipeline using:
 
@@ -43,6 +43,7 @@ Alternatively, you can also prepare a file listing paths to the `fasta` sequence
 /path/to/proteome1.fasta
 /path/to/proteome2.fa
 /path/to/proteome3.faa
+/path/to/genome.fna
 /path/to/proteome4.fa.gz
 ```
 
@@ -59,9 +60,35 @@ nextflow run OlivierCoen/nf-busco-phylogeny \
 > [!WARNING]
 > Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
+For a description of all available parameters, please check the [full usage documentation](./docs/usage.md). (**under construction**)
+
+## Pipeline output
+
+At the end of the run, the output directory should contain:
+
+```
+<OUTDIR>
+├── multiqc_report.html
+├── supermatrix.<treefile,nwk>
+├── busco
+│   ├─ ...  
+├── pipeline_info
+│   ├─ ...
+│   ...   
+```
+
+The tree can be easily visualised using dedicated web tools, such as:
+- [PearTree](https://peartree.live/)
+- [iTOL](https://itol.embl.de/)
+
+The MultiQC HTML report contains quality control summaries about various pipeline steps, such as `BUSCO`. The report can be opened using any web browser.
+
+For more details about the output files and reports, please refer to the
+[output documentation](./docs/output.md).
+
 ## Credits
 
-nf/busco-phylogeny was originally written by Olivier Coen.
+nf-busco-phylogeny was originally written by Olivier Coen.
 
 We thank the following people for their extensive assistance in the development of this pipeline:
 

@@ -48,13 +48,16 @@ workflow BUSCO_PHYLOGENY {
         params.busco_lineage
     )
 
+    ch_busco_results       = ch_busco_out.results
+    ch_busco_short_summary = ch_busco_out.short_summary
+
     // -----------------------------------------------
     // EXTRACT SINGLE COPY SEQUENCES FROM EACH FASTA
     // -----------------------------------------------
 
     ch_grouped_busco_sequences = EXTRACT_SINGLE_COPY_SEQUENCES(
         ch_main,
-        ch_busco_out,
+        ch_busco_results,
         params.min_presence_threshold
     )
 
@@ -75,6 +78,7 @@ workflow BUSCO_PHYLOGENY {
 
     ch_report = REPORTING(
         ch_fasta_stats,
+        ch_busco_short_summary,
         params.multiqc_config,
         params.multiqc_logo,
         params.multiqc_methods_description,
@@ -82,9 +86,10 @@ workflow BUSCO_PHYLOGENY {
     )
 
     emit:
-    results = ch_main
-    phylogeny = ch_phylogeny
-    multiqc_report = ch_report.toList() // channel: /path/to/multiqc_report.html
+    busco_results       = ch_busco_results.map { rec -> rec.subMap(['id', 'full_table']) }
+    busco_short_summary = ch_busco_short_summary
+    phylogeny           = ch_phylogeny
+    multiqc_report      = ch_report
 
 }
 

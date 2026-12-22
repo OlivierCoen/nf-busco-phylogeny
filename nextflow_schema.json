@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/nf/busco-phylogeny/main/nextflow_schema.json",
-    "title": "nf/busco-phylogeny pipeline parameters",
+    "$id": "https://raw.githubusercontent.com/nf-busco-phylogeny/main/nextflow_schema.json",
+    "title": "nf-busco-phylogeny pipeline parameters",
     "description": "Pipeline for phylogenetics using BUSCO proteins",
     "type": "object",
     "$defs": {

@@ -126,7 +126,7 @@ workflow SEQUENCE_PHYLOGENY {
 
     
     emit:
-    phylogeny = ch_phylogeny
+    phylogeny = ch_phylogeny.map { meta, file -> file }
 
 
 }

@@ -17,6 +17,7 @@ workflow REPORTING {
 
     take:
     ch_fasta_stats
+    ch_busco_short_summary
     multiqc_config
     multiqc_logo
     multiqc_methods_description
@@ -54,7 +55,7 @@ workflow REPORTING {
         .mix(topic_versions_string)
         .collectFile(
             storeDir: "${outdir}/pipeline_info",
-            name: 'nf_core_'  +  'genomeannotation_software_'  + 'mqc_'  + 'versions.yml',
+            name: 'nf_busco_phylogeny_software_mqc_versions.yml',
             sort: true,
             newLine: true
         )
@@ -71,8 +72,8 @@ workflow REPORTING {
     ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml')
 
     // logo
-    def ch_multiqc_logo = multiqc_logo ? channel.fromPath(multiqc_logo, checkIfExists: true) : channel.of([])
-
+    //def ch_multiqc_logo = multiqc_logo ? channel.fromPath(multiqc_logo, checkIfExists: true) : channel.value([])
+    
     // config
     def ch_multiqc_config = channel.fromPath("$projectDir/assets/multiqc_config.yml", checkIfExists: true)
     def ch_multiqc_custom_config = multiqc_config ? channel.fromPath(multiqc_config, checkIfExists: true) : channel.empty()
@@ -94,24 +95,22 @@ workflow REPORTING {
     // ------------------------------------------------------------------------------------
 
     def ch_multiqc_files = channel.empty()
-                            .mix( channel.topic('mqc_busco_short_summaries_txt') )
+                            .mix( ch_fasta_stats )
+                            .mix( ch_busco_short_summary )
 
     // making sure each multiqc file is emitted alone (not in a list) before grouping by
     def ch_multiqc_file_list = ch_multiqc_files
-                                .groupBy()
-                                .combine( ch_collated_versions )
-                                .combine(
+                                .mix( ch_collated_versions )
+                                .mix(
                                     ch_methods_description.collectFile(
                                         name: 'methods_description_mqc.yaml',
                                         sort: true
                                     )
                                 )
-                                .map { id, files, version_file, description_file ->
-                                    def meta = [id: id]
-                                    files << version_file
-                                    files << description_file
+                                .collect()
+                                .map { files ->
                                     // flatten and sort for reproducibility
-                                    [ meta, files.flatten().toSorted() ]
+                                    [ [id: 'all'], files.flatten().toSorted() ]
                                 }
 
     // ------------------------------------------------------------------------------------
@@ -120,15 +119,15 @@ workflow REPORTING {
 
     def ch_multiqc_input = ch_multiqc_file_list
                             .combine( ch_multiqc_config_list )
-                            .combine( ch_multiqc_logo )
-                            .map { data, configs, logo ->
+                            //.combine( ch_multiqc_logo )
+                            .map { data, configs ->
                                 def meta = data[0]
                                 def data_files = data[1]
-                                [meta, data_files, configs, logo, [], []]
+                                [meta, data_files, configs, [], [], []]
                             }
 
     ch_multiqc_out = MULTIQC ( ch_multiqc_input )
 
     emit:
-    report = ch_multiqc_out.report.map{ meta, report -> record(id: meta.id, multiqc_report: report) }
+    report = ch_multiqc_out.report.map{ meta, report -> report }
 }
